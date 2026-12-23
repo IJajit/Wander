@@ -98,11 +98,11 @@ body {
 
 .wander-pin {
   cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  transition: box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .wander-pin:hover {
-  transform: translateY(-2px) scale(1.08);
+  filter: brightness(1.06);
   z-index: 25 !important;
 }
 

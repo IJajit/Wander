@@ -522,15 +522,7 @@ export default function HomePage() {
           <Compass className="h-4 w-4" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => setResetNorthSeq((n) => n + 1)}
-          aria-label="Reset map to North"
-          title="Face North"
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[#E7E0D6] bg-white text-[#1F1C18] shadow-[0_4px_14px_rgba(31,28,24,0.12)] transition hover:border-[#B85032]"
-        >
-          <Compass className="h-4 w-4" />
-        </button>
+        
 
         <button
           type="button"
