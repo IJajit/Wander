@@ -63,7 +63,13 @@ body {
 }
 
 /* Soften MapLibre attribution for the editorial theme */
+.maplibregl-control-container {
+  position: relative;
+  z-index: 25;
+}
+
 .maplibregl-ctrl-bottom-right {
+  z-index: 25 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-end !important;

@@ -297,7 +297,7 @@ export default function HomePage() {
     setDroppedPin(coord);
     const pinPlace: Place = {
       id: `pin-${coord.lat.toFixed(4)}-${coord.lng.toFixed(4)}`,
-      name: "Dropped Pin",
+      name: "Where Am I",
       category: "hidden",
       neighborhood: nearestNeighborhood,
       lat: coord.lat,
@@ -336,7 +336,7 @@ export default function HomePage() {
   const panelTitle =
     activeCategory === "all"
       ? droppedPin
-        ? "Around Your Pin"
+        ? "Nearby"
         : "Explore This Area"
       : CATEGORY_META[activeCategory].label;
 
@@ -450,7 +450,7 @@ export default function HomePage() {
               className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032]"
             >
               <MapPin className="h-3.5 w-3.5 text-[#B85032]" />
-              Drop pin
+              Where Am I
             </button>
             <button
               type="button"
@@ -462,7 +462,7 @@ export default function HomePage() {
               className="flex items-center gap-1.5 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] shadow-[0_8px_22px_rgba(31,28,24,0.22)]"
             >
               <Compass className="h-3.5 w-3.5" />
-              Around pin
+              Nearby
             </button>
           </div>
         )}

@@ -387,7 +387,7 @@ export function MapCanvas({
       el.style.justifyContent = "center";
       el.style.borderRadius = "9999px";
       el.style.color = "#FFFFFF";
-      el.style.zIndex = isSelected ? "30" : expandPill ? "18" : "10";
+      el.style.zIndex = isSelected ? "12" : expandPill ? "8" : "4";
 
       if (expandPill) {
         el.style.gap = "5px";
