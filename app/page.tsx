@@ -386,6 +386,15 @@ export default function HomePage() {
               </button>
             );
           })}
+          {activeCategory !== "all" && (
+            <button
+              type="button"
+              onClick={() => setActiveCategory("all")}
+              className="shrink-0 rounded-full border border-[#B85032] bg-[#FBECE7] px-3 py-1.5 text-[11px] font-medium text-[#B85032] shadow-sm"
+            >
+              Clear filter ×
+            </button>
+          )}
           {droppedPin && (
             <button
               type="button"

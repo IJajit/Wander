@@ -6,7 +6,7 @@ const USER_AGENT = "WanderCulturalGuide/1.0 (https://github.com/IJajit/Wander)";
 async function fetchWithTimeout(
   url: string,
   init: RequestInit = {},
-  timeoutMs = 5500
+  timeoutMs = 6000
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -36,13 +36,13 @@ export async function fetchWikipediaNearby(
   lat: number,
   lng: number,
   radiusMeters = 800,
-  limit = 12
+  limit = 16
 ): Promise<WikiGeoResult[]> {
   const params = new URLSearchParams({
     action: "query",
     list: "geosearch",
     gscoord: `${lat}|${lng}`,
-    gsradius: String(Math.min(10000, Math.max(100, radiusMeters))),
+    gsradius: String(Math.min(10000, Math.max(150, radiusMeters))),
     gslimit: String(limit),
     format: "json",
     origin: "*",
@@ -51,7 +51,7 @@ export async function fetchWikipediaNearby(
     const res = await fetchWithTimeout(
       `https://en.wikipedia.org/w/api.php?${params.toString()}`,
       { next: { revalidate: 3600 } },
-      5000
+      5500
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -78,7 +78,7 @@ export async function fetchWikipediaSummary(
     const res = await fetchWithTimeout(
       `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle)}`,
       { next: { revalidate: 3600 } },
-      5000
+      5500
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -95,138 +95,174 @@ export async function fetchWikipediaSummary(
   }
 }
 
-interface PhotonFeature {
-  geometry?: { coordinates?: [number, number] };
-  properties?: {
-    osm_id?: number;
-    osm_type?: string;
-    osm_key?: string;
-    osm_value?: string;
-    name?: string;
-    street?: string;
-    housenumber?: string;
-    district?: string;
+interface NominatimItem {
+  place_id: number;
+  osm_type?: string;
+  osm_id?: number;
+  lat: string;
+  lon: string;
+  name?: string;
+  display_name?: string;
+  class?: string;
+  type?: string;
+  address?: {
+    road?: string;
+    house_number?: string;
+    suburb?: string;
+    quarter?: string;
+    neighbourhood?: string;
+    city_district?: string;
     city?: string;
-    locality?: string;
   };
 }
 
-const CATEGORY_PHOTON_QUERIES: Record<
+const CATEGORY_NOMINATIM_QUERIES: Record<
   string,
-  Array<{ q: string; osmTag: string; category: PlaceCategory }>
+  Array<{ q: string; category: PlaceCategory; limit: number }>
 > = {
-  museums: [{ q: "m", osmTag: "tourism:museum", category: "museums" }],
+  museums: [{ q: "museum", category: "museums", limit: 22 }],
   parks: [
-    { q: "p", osmTag: "leisure:park", category: "parks" },
-    { q: "g", osmTag: "leisure:garden", category: "parks" },
+    { q: "park", category: "parks", limit: 15 },
+    { q: "garden", category: "parks", limit: 10 },
   ],
   art: [
-    { q: "a", osmTag: "tourism:gallery", category: "art" },
-    { q: "t", osmTag: "amenity:theatre", category: "art" },
-    { q: "a", osmTag: "amenity:arts_centre", category: "art" },
+    { q: "art gallery", category: "art", limit: 15 },
+    { q: "theatre", category: "art", limit: 10 },
   ],
   food: [
-    { q: "a", osmTag: "amenity:restaurant", category: "food" },
-    { q: "p", osmTag: "shop:bakery", category: "food" },
+    { q: "restaurant", category: "food", limit: 18 },
+    { q: "bakery", category: "food", limit: 10 },
   ],
   aperitivo: [
-    { q: "b", osmTag: "amenity:bar", category: "aperitivo" },
-    { q: "c", osmTag: "amenity:cafe", category: "aperitivo" },
+    { q: "bar", category: "aperitivo", limit: 18 },
+    { q: "cafe", category: "aperitivo", limit: 10 },
   ],
   history: [
-    { q: "a", osmTag: "historic", category: "history" },
-    { q: "s", osmTag: "amenity:place_of_worship", category: "history" },
+    { q: "church", category: "history", limit: 15 },
+    { q: "monument", category: "history", limit: 10 },
   ],
   hidden: [
-    { q: "v", osmTag: "tourism:viewpoint", category: "hidden" },
-    { q: "b", osmTag: "amenity:library", category: "hidden" },
-    { q: "m", osmTag: "historic:memorial", category: "hidden" },
+    { q: "library", category: "hidden", limit: 10 },
+    { q: "viewpoint", category: "hidden", limit: 8 },
+    { q: "historic", category: "hidden", limit: 10 },
   ],
   all: [
-    { q: "m", osmTag: "tourism:museum", category: "museums" },
-    { q: "p", osmTag: "leisure:park", category: "parks" },
-    { q: "a", osmTag: "tourism:gallery", category: "art" },
-    { q: "a", osmTag: "amenity:restaurant", category: "food" },
-    { q: "b", osmTag: "amenity:bar", category: "aperitivo" },
+    { q: "museum", category: "museums", limit: 8 },
+    { q: "park", category: "parks", limit: 6 },
+    { q: "art gallery", category: "art", limit: 6 },
+    { q: "church", category: "history", limit: 8 },
+    { q: "restaurant", category: "food", limit: 8 },
+    { q: "bar", category: "aperitivo", limit: 6 },
   ],
 };
 
-function computeBbox(lat: number, lng: number, radiusMeters: number): string {
+function computeViewbox(lat: number, lng: number, radiusMeters: number): string {
   const latDelta = radiusMeters / 111320;
-  const lngDelta = radiusMeters / (111320 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
-  const minLng = (lng - lngDelta).toFixed(5);
-  const minLat = (lat - latDelta).toFixed(5);
-  const maxLng = (lng + lngDelta).toFixed(5);
-  const maxLat = (lat + latDelta).toFixed(5);
-  return `${minLng},${minLat},${maxLng},${maxLat}`;
+  const lngDelta =
+    radiusMeters / (111320 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  // Nominatim viewbox format: left(minLng),top(maxLat),right(maxLng),bottom(minLat)
+  const left = (lng - lngDelta).toFixed(5);
+  const top = (lat + latDelta).toFixed(5);
+  const right = (lng + lngDelta).toFixed(5);
+  const bottom = (lat - latDelta).toFixed(5);
+  return `${left},${top},${right},${bottom}`;
+}
+
+export function classifyWikiTitle(title: string): PlaceCategory {
+  const t = title.toLowerCase();
+  if (t.includes("museum") || t.includes("museo") || t.includes("pinacoteca")) {
+    return "museums";
+  }
+  if (t.includes("park") || t.includes("parco") || t.includes("garden") || t.includes("giardin") || t.includes("orto")) {
+    return "parks";
+  }
+  if (t.includes("gallery") || t.includes("galleria") || t.includes("theatre") || t.includes("teatro") || t.includes("scala")) {
+    return "art";
+  }
+  if (t.includes("bar") || t.includes("caffè") || t.includes("cafe")) {
+    return "aperitivo";
+  }
+  if (t.includes("church") || t.includes("chiesa") || t.includes("basilica") || t.includes("duomo") || t.includes("cathedral") || t.includes("palazzo") || t.includes("castello") || t.includes("piazza") || t.includes("loggia")) {
+    return "history";
+  }
+  return "hidden";
 }
 
 export async function fetchOverpassNearby(
   lat: number,
   lng: number,
-  radiusMeters = 800,
+  radiusMeters = 1200,
   category?: string
 ): Promise<Place[]> {
-  const r = Math.min(4000, Math.max(200, radiusMeters));
-  const bbox = computeBbox(lat, lng, r);
-  const key = category && category in CATEGORY_PHOTON_QUERIES ? category : "all";
-  const queries = CATEGORY_PHOTON_QUERIES[key];
-  const limitPerQuery = key === "all" ? 5 : 14;
+  const r = Math.min(4000, Math.max(250, radiusMeters));
+  const viewbox = computeViewbox(lat, lng, r);
+  const key = category && category in CATEGORY_NOMINATIM_QUERIES ? category : "all";
+  const queries = CATEGORY_NOMINATIM_QUERIES[key];
 
   const results = await Promise.all(
-    queries.map(async ({ q, osmTag, category: fallbackCat }) => {
+    queries.map(async ({ q, category: cat, limit }) => {
       try {
         const params = new URLSearchParams({
+          format: "json",
           q,
-          osm_tag: osmTag,
-          bbox,
-          lat: String(lat),
-          lon: String(lng),
-          limit: String(limitPerQuery),
+          viewbox,
+          bounded: "1",
+          limit: String(limit),
+          addressdetails: "1",
         });
         const res = await fetchWithTimeout(
-          `https://photon.komoot.io/api/?${params.toString()}`,
+          `https://nominatim.openstreetmap.org/search?${params.toString()}`,
           { next: { revalidate: 1800 } },
-          5000
+          5500
         );
         if (!res.ok) return [] as Place[];
-        const data = await res.json();
-        const features: PhotonFeature[] = data?.features ?? [];
+        const items: NominatimItem[] = await res.json();
+        if (!Array.isArray(items)) return [] as Place[];
 
-        return features
-          .map((f): Place | null => {
-            const props = f.properties ?? {};
-            const name = props.name?.trim();
-            if (!name) return null;
-            const [elLng, elLat] = f.geometry?.coordinates ?? [];
-            if (typeof elLat !== "number" || typeof elLng !== "number") return null;
+        return items
+          .map((item): Place | null => {
+            const rawName =
+              item.name?.trim() || item.display_name?.split(",")[0]?.trim() || "";
+            if (!rawName || rawName.length < 2) return null;
 
-            const address = [props.street, props.housenumber].filter(Boolean).join(" ") || undefined;
+            const elLat = Number(item.lat);
+            const elLng = Number(item.lon);
+            if (!Number.isFinite(elLat) || !Number.isFinite(elLng)) return null;
+
+            const addr = item.address ?? {};
+            const address =
+              [addr.road, addr.house_number].filter(Boolean).join(" ") ||
+              undefined;
             const neighborhood =
-              props.district ?? props.locality ?? props.city ?? "Nearby";
-            const kindLabel = (props.osm_value ?? fallbackCat).replace(/_/g, " ");
+              addr.quarter ??
+              addr.neighbourhood ??
+              addr.suburb ??
+              addr.city_district ??
+              addr.city ??
+              "Nearby";
+
+            const kind = (item.type ?? cat).replace(/_/g, " ");
             const brief =
-              kindLabel.charAt(0).toUpperCase() +
-              kindLabel.slice(1) +
+              kind.charAt(0).toUpperCase() +
+              kind.slice(1) +
               (address ? ` · ${address}` : "");
 
             return {
-              id: `osm-${props.osm_type ?? "n"}-${props.osm_id ?? name}`,
-              name,
-              category: fallbackCat,
+              id: `nom-${item.osm_type ?? "n"}-${item.osm_id ?? item.place_id}`,
+              name: rawName,
+              category: cat,
               neighborhood,
               lat: elLat,
               lng: elLng,
               shortBrief: brief,
-              history: `OpenStreetMap live entry — tap Ask the Guide or Wikipedia for deeper context.`,
-              culturalNote: `Located in ${neighborhood}. Click the location link above for walking directions.`,
+              history:
+                "OpenStreetMap live entry — tap Ask the Guide or Wikipedia for deeper history.",
+              culturalNote: `Located in ${neighborhood}. Tap the location link above for walking directions.`,
               address,
               source: "osm",
               wikiTitle:
-                fallbackCat === "museums" ||
-                fallbackCat === "parks" ||
-                fallbackCat === "history"
-                  ? name
+                cat === "museums" || cat === "parks" || cat === "history" || cat === "art"
+                  ? rawName
                   : undefined,
               distanceMeters: haversineMeters(lat, lng, elLat, elLng),
             };
@@ -255,12 +291,12 @@ export async function fetchOverpassNearby(
 export async function fetchNearbyCombined(
   lat: number,
   lng: number,
-  radiusMeters = 800,
+  radiusMeters = 1200,
   category?: string
 ): Promise<{ osmPlaces: Place[]; wikiPlaces: WikiGeoResult[] }> {
   const [osmPlaces, wikiPlaces] = await Promise.all([
     fetchOverpassNearby(lat, lng, radiusMeters, category),
-    fetchWikipediaNearby(lat, lng, Math.max(radiusMeters, 600), 10),
+    fetchWikipediaNearby(lat, lng, Math.max(radiusMeters, 700), 16),
   ]);
   return { osmPlaces, wikiPlaces };
 }
