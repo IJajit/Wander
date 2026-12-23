@@ -24,6 +24,20 @@ async function fetchWithTimeout(
   }
 }
 
+const BAD_WIKI_PATTERNS = [
+  "soncino's castle",
+  "soncino castle",
+  "death and ",
+  "state funeral",
+  "metropolitan city of",
+  "province of ",
+];
+
+function isValidWikiPlace(title: string): boolean {
+  const t = title.trim().toLowerCase();
+  return !BAD_WIKI_PATTERNS.some((p) => t.includes(p));
+}
+
 export interface WikiGeoResult {
   pageid: number;
   title: string;
@@ -55,7 +69,7 @@ export async function fetchWikipediaNearby(
     );
     if (!res.ok) return [];
     const data = await res.json();
-    return (data?.query?.geosearch ?? []) as WikiGeoResult[];
+    return ((data?.query?.geosearch ?? []) as WikiGeoResult[]).filter((w) => isValidWikiPlace(w.title));
   } catch {
     return [];
   }

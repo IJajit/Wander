@@ -136,7 +136,7 @@ export function PlaceDrawer({
   if (!place) return null;
 
   const isDroppedPin = place.id.startsWith("pin-");
-  const displayTitle = isDroppedPin ? (wikiExtra?.title ?? (loadingWiki ? "Locating this spot…" : (wikiExtra?.address ?? `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`))) : place.name;
+  const displayTitle = isDroppedPin ? (wikiExtra?.title ?? (loadingWiki ? "Locating this spot…" : (wikiExtra?.address ?? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`))) : place.name;
   const heroImage = place.imageUrl ?? wikiExtra?.thumbnail;
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
 
@@ -150,7 +150,7 @@ export function PlaceDrawer({
       : place.history;
 
   const locationLabel = wikiExtra?.address ??
-    place.address ?? `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`;
+    place.address ?? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`;
 
   async function handleAskGuide(e: React.FormEvent) {
     e.preventDefault();

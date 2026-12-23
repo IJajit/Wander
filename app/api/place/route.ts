@@ -70,6 +70,21 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    if (isReverse) {
+      return NextResponse.json(
+        {
+          summary: null,
+          matchedTitle: exactName,
+          exact: { name: exactName, address: exactAddress, area: exactArea },
+        },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          },
+        }
+      );
+    }
+
     // Only attach Wikipedia article if it's genuinely right at this exact point (<= 140 m)
     const nearby = await fetchWikipediaNearby(lat, lng, 140, 3);
     const closest = nearby[0];
@@ -79,9 +94,6 @@ export async function GET(req: NextRequest) {
       {
         summary,
         matchedTitle: closest?.title ?? exactName,
-        exact: isReverse
-          ? { name: exactName, address: exactAddress, area: exactArea }
-          : undefined,
       },
       {
         headers: {
