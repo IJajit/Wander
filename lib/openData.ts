@@ -122,16 +122,18 @@ const CATEGORY_NOMINATIM_QUERIES: Record<
 > = {
   museums: [{ q: "museum", category: "museums", limit: 22 }],
   parks: [
-    { q: "park", category: "parks", limit: 15 },
-    { q: "garden", category: "parks", limit: 10 },
+    { q: "park", category: "parks", limit: 25 },
+    { q: "garden", category: "parks", limit: 15 },
   ],
   art: [
     { q: "art gallery", category: "art", limit: 15 },
     { q: "theatre", category: "art", limit: 10 },
   ],
   food: [
-    { q: "restaurant", category: "food", limit: 18 },
-    { q: "bakery", category: "food", limit: 10 },
+    { q: "restaurant", category: "food", limit: 16 },
+    { q: "bakery", category: "food", limit: 8 },
+    { q: "bar", category: "food", limit: 10 },
+    { q: "cafe", category: "food", limit: 8 },
   ],
   aperitivo: [
     { q: "bar", category: "aperitivo", limit: 18 },
@@ -194,7 +196,7 @@ export async function fetchOverpassNearby(
   radiusMeters = 1200,
   category?: string
 ): Promise<Place[]> {
-  const r = Math.min(4000, Math.max(250, radiusMeters));
+  const r = Math.min(12000, Math.max(250, radiusMeters));
   const viewbox = computeViewbox(lat, lng, r);
   const key = category && category in CATEGORY_NOMINATIM_QUERIES ? category : "all";
   const queries = CATEGORY_NOMINATIM_QUERIES[key];

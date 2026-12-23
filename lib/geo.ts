@@ -55,7 +55,7 @@ export function formatDistance(meters?: number): string {
 export function clampRadius(value: unknown, fallback = 650): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
-  return Math.min(4000, Math.max(200, Math.round(n)));
+  return Math.min(12000, Math.max(200, Math.round(n)));
 }
 
 export function normalizePlaceName(name: string): string {

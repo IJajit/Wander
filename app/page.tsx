@@ -28,12 +28,11 @@ import { WanderPanel } from "@/components/WanderPanel";
 const ALL_CATEGORIES: Array<"all" | PlaceCategory> = [
   "all",
   "history",
-  "food",
   "art",
   "museums",
   "parks",
-  "aperitivo",
   "hidden",
+  "food",
 ];
 
 export default function HomePage() {
@@ -139,11 +138,13 @@ export default function HomePage() {
     );
   }, [flyTo]);
 
-  // Reference point: dropped human pin if placed, otherwise current map viewport center
-  const searchCenter = droppedPin ?? viewport;
-  const searchRadius = droppedPin
-    ? Math.min(900, viewport.radiusMeters)
-    : viewport.radiusMeters;
+  // When a category filter is active, always search the visible map area (so zooming out shows everything in view).
+  // Only lock tightly to droppedPin when browsing "All" / "Nearby".
+  const searchCenter = activeCategory === "all" && droppedPin ? droppedPin : viewport;
+  const searchRadius =
+    activeCategory === "all" && droppedPin
+      ? Math.min(900, viewport.radiusMeters)
+      : viewport.radiusMeters;
 
   // Automatically fetch live places whenever user zooms, pans, changes filter, or drops a human pin (cached for instant revisits)
   useEffect(() => {
@@ -212,9 +213,9 @@ export default function HomePage() {
 
   // Merge curated Milan places + live Photon OpenStreetMap places sorted by distance
   const visiblePlaces = useMemo(() => {
-    const refPoint = droppedPin ?? viewport;
+    const refPoint = activeCategory === "all" && droppedPin ? droppedPin : viewport;
     const curatedFiltered = CURATED_MILAN_PLACES.filter(
-      (p) => activeCategory === "all" || p.category === activeCategory
+      (p) => activeCategory === "all" || p.category === activeCategory || (activeCategory === "food" && p.category === "aperitivo")
     ).map((p) => ({
       ...p,
       distanceMeters: haversineMeters(
@@ -297,7 +298,7 @@ export default function HomePage() {
     setDroppedPin(coord);
     const pinPlace: Place = {
       id: `pin-${coord.lat.toFixed(4)}-${coord.lng.toFixed(4)}`,
-      name: "Where Am I",
+      name: "Locating this spot…",
       category: "hidden",
       neighborhood: nearestNeighborhood,
       lat: coord.lat,
@@ -546,6 +547,7 @@ export default function HomePage() {
           subtitle={panelSubtitle}
           places={visiblePlaces}
           loading={loadingLive && visiblePlaces.length === 0}
+          hideCategoryBadge={activeCategory !== "all"}
           onClose={() => setPanelOpen(false)}
           onSelectPlace={(p) => {
             if (typeof window !== "undefined" && window.innerWidth < 768) setPanelOpen(false);

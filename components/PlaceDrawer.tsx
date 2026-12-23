@@ -136,7 +136,7 @@ export function PlaceDrawer({
   if (!place) return null;
 
   const isDroppedPin = place.id.startsWith("pin-");
-  const displayTitle = isDroppedPin && wikiExtra?.title ? wikiExtra.title : place.name;
+  const displayTitle = isDroppedPin ? (wikiExtra?.title ?? (loadingWiki ? "Locating this spot…" : (wikiExtra?.address ?? `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`))) : place.name;
   const heroImage = place.imageUrl ?? wikiExtra?.thumbnail;
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
 

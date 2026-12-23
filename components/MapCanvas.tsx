@@ -198,7 +198,7 @@ export function MapCanvas({
       const b = map.getBounds();
       const ne = b.getNorthEast();
       const radiusMeters = Math.min(
-        4000,
+        12000,
         Math.max(250, Math.round(haversineMeters(c.lat, c.lng, ne.lat, ne.lng) * 0.72))
       );
       onViewportRef.current({

@@ -32,6 +32,6 @@ test("formatDistance formats meters and kilometers", () => {
 
 test("clampRadius bounds values cleanly", () => {
   assert.equal(clampRadius(50), 200);
-  assert.equal(clampRadius(9999), 4000);
+  assert.equal(clampRadius(99999), 12000);
   assert.equal(clampRadius("invalid", 700), 700);
 });

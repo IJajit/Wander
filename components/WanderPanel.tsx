@@ -9,6 +9,7 @@ interface WanderPanelProps {
   subtitle?: string;
   places: Place[];
   loading: boolean;
+  hideCategoryBadge?: boolean;
   onClose: () => void;
   onSelectPlace: (place: Place) => void;
 }
@@ -18,6 +19,7 @@ export function WanderPanel({
   subtitle,
   places,
   loading,
+  hideCategoryBadge = false,
   onClose,
   onSelectPlace,
 }: WanderPanelProps) {
@@ -66,12 +68,18 @@ export function WanderPanel({
                   className="w-full rounded-2xl border border-[#E7E0D6] bg-white p-3 text-left transition hover:border-[#B85032]"
                 >
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                      style={{ color: meta.color, backgroundColor: meta.bg }}
-                    >
-                      {meta.label}
-                    </span>
+                    {!hideCategoryBadge ? (
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                        style={{ color: meta.color, backgroundColor: meta.bg }}
+                      >
+                        {meta.label}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium text-[#9C9489]">
+                        {place.neighborhood}
+                      </span>
+                    )}
                     <span className="text-[10px] text-[#6B645B]">
                       {formatDistance(place.distanceMeters)}
                     </span>
