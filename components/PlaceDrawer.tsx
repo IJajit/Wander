@@ -34,6 +34,19 @@ function isPlaceholderHistory(text: string): boolean {
   );
 }
 
+
+function isGenericLocalTip(text?: string): boolean {
+  if (!text) return true;
+  const t = text.trim().toLowerCase();
+  return (
+    !t ||
+    t.startsWith("discovered live via") ||
+    t.startsWith("your explorer pin is active") ||
+    t.startsWith("located in ") ||
+    t.startsWith("click the location link") ||
+    t.startsWith("tip: press wander")
+  );
+}
 function buildGoogleMapsDirectionsUrl(
   place: Place,
   userLocation: { lat: number; lng: number } | null
@@ -268,7 +281,7 @@ export function PlaceDrawer({
         </section>
 
         {/* Local Tip */}
-        {place.culturalNote && (
+        {!isGenericLocalTip(place.culturalNote) && (
           <section className="rounded-2xl border border-[#E7E0D6] bg-[#F4EEE4] px-4 py-3">
             <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
               Local Tip

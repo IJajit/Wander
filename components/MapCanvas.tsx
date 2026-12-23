@@ -326,12 +326,48 @@ export function MapCanvas({
     markersRef.current = [];
 
     const allPins = [...places, ...wanderPlaces];
+    // Prioritize selected pin first, then curated, then closest
+    const sorted = [...allPins].sort((a, b) => {
+      if (a.id === selectedPlaceId) return -1;
+      if (b.id === selectedPlaceId) return 1;
+      if (a.source === "curated" && b.source !== "curated") return -1;
+      if (b.source === "curated" && a.source !== "curated") return 1;
+      return (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0);
+    });
 
-    for (const place of allPins) {
+    // Screen-space boxes to prevent overlapping pill labels
+    const placedBoxes: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+
+    for (const place of sorted) {
       const meta = CATEGORY_META[place.category];
       const isSelected = place.id === selectedPlaceId;
       const isWander = place.source === "wander";
-      const expandPill = showLabels || isSelected || isWander;
+      const wantsPill = showLabels || isSelected || isWander;
+
+      let expandPill = false;
+      if (wantsPill) {
+        const pt = map.project([place.lng, place.lat]);
+        const estWidth = Math.min(168, Math.max(76, place.name.length * 6.8 + 26));
+        const box = {
+          left: pt.x - estWidth / 2 - 4,
+          right: pt.x + estWidth / 2 + 4,
+          top: pt.y - 28,
+          bottom: pt.y + 4,
+        };
+        const overlaps =
+          !isSelected &&
+          placedBoxes.some(
+            (b) =>
+              box.left < b.right &&
+              box.right > b.left &&
+              box.top < b.bottom &&
+              box.bottom > b.top
+          );
+        if (!overlaps) {
+          expandPill = true;
+          placedBoxes.push(box);
+        }
+      }
 
       const el = document.createElement("button");
       el.type = "button";
@@ -343,7 +379,7 @@ export function MapCanvas({
       el.style.justifyContent = "center";
       el.style.borderRadius = "9999px";
       el.style.color = "#FFFFFF";
-      el.style.zIndex = isSelected ? "30" : isWander ? "20" : "10";
+      el.style.zIndex = isSelected ? "30" : expandPill ? "18" : "10";
 
       if (expandPill) {
         el.style.gap = "5px";
@@ -380,11 +416,11 @@ export function MapCanvas({
         el.appendChild(dot);
         el.appendChild(label);
       } else {
-        el.style.width = "15px";
-        el.style.height = "15px";
-        el.style.border = "2.5px solid #FFFFFF";
+        el.style.width = "14px";
+        el.style.height = "14px";
+        el.style.border = "2px solid #FFFFFF";
         el.style.backgroundColor = meta.color;
-        el.style.boxShadow = "0 2px 8px rgba(31,28,24,0.28)";
+        el.style.boxShadow = "0 2px 6px rgba(31,28,24,0.26)";
       }
 
       el.addEventListener("click", (evt) => {

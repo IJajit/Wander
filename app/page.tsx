@@ -81,6 +81,7 @@ export default function HomePage() {
     seq: number;
   } | null>(null);
   const seqRef = useRef(0);
+  const liveCacheRef = useRef<Map<string, Place[]>>(new Map());
 
   const flyTo = useCallback((lat: number, lng: number, zoom?: number) => {
     seqRef.current += 1;
@@ -142,16 +143,28 @@ export default function HomePage() {
     ? Math.min(900, viewport.radiusMeters)
     : viewport.radiusMeters;
 
-  // Automatically fetch live places whenever user zooms, pans, changes filter, or drops a human pin
+  // Automatically fetch live places whenever user zooms, pans, changes filter, or drops a human pin (cached for instant revisits)
   useEffect(() => {
+    const latKey = searchCenter.lat.toFixed(3);
+    const lngKey = searchCenter.lng.toFixed(3);
+    const radBucket = Math.round(searchRadius / 300) * 300;
+    const cacheKey = `${activeCategory}:${latKey}:${lngKey}:${radBucket}`;
+
+    const cached = liveCacheRef.current.get(cacheKey);
+    if (cached) {
+      setLivePlaces(cached);
+      setLoadingLive(false);
+      return;
+    }
+
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoadingLive(true);
       try {
         const params = new URLSearchParams({
-          lat: searchCenter.lat.toFixed(5),
-          lng: searchCenter.lng.toFixed(5),
-          radius: String(searchRadius),
+          lat: searchCenter.lat.toFixed(4),
+          lng: searchCenter.lng.toFixed(4),
+          radius: String(radBucket || 600),
           category: activeCategory,
         });
         const res = await fetch(`/api/nearby?${params.toString()}`, {
@@ -162,13 +175,14 @@ export default function HomePage() {
         const osmList: Place[] = Array.isArray(data?.osmPlaces)
           ? data.osmPlaces
           : [];
+        liveCacheRef.current.set(cacheKey, osmList);
         setLivePlaces(osmList);
       } catch {
         // Ignore aborted requests during rapid pan/zoom
       } finally {
         setLoadingLive(false);
       }
-    }, 350);
+    }, 180);
 
     return () => {
       clearTimeout(timer);
@@ -196,7 +210,7 @@ export default function HomePage() {
 
   // Merge curated Milan places + live Photon OpenStreetMap places sorted by distance
   const visiblePlaces = useMemo(() => {
-    const refPoint = droppedPin ?? userLocation ?? viewport;
+    const refPoint = droppedPin ?? viewport;
     const curatedFiltered = CURATED_MILAN_PLACES.filter(
       (p) => activeCategory === "all" || p.category === activeCategory
     ).map((p) => ({
