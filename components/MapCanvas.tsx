@@ -1,0 +1,319 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import { haversineMeters } from "@/lib/geo";
+import { CATEGORY_META, type MapLayerToggles, type Place } from "@/lib/types";
+
+interface MapCanvasProps {
+  center: { lat: number; lng: number };
+  userLocation: { lat: number; lng: number } | null;
+  places: Place[];
+  wanderPlaces: Place[];
+  selectedPlaceId: string | null;
+  layers: MapLayerToggles;
+  onSelectPlace: (place: Place) => void;
+  onViewportChange: (view: {
+    lat: number;
+    lng: number;
+    zoom: number;
+    radiusMeters: number;
+  }) => void;
+  onMapClickCoord: (coord: { lat: number; lng: number }) => void;
+  flyToRequest: { lat: number; lng: number; zoom?: number; seq: number } | null;
+}
+
+const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+const LABEL_ZOOM_THRESHOLD = 14.8;
+
+function applyLayerToggles(map: maplibregl.Map, toggles: MapLayerToggles) {
+  const style = map.getStyle();
+  if (!style?.layers) return;
+
+  for (const layer of style.layers) {
+    if (layer.type !== "symbol") continue;
+    const id = layer.id.toLowerCase();
+    const filterStr = JSON.stringify(layer.filter ?? "").toLowerCase();
+
+    const isTransit =
+      id.includes("transit") ||
+      id.includes("airport") ||
+      id.includes("aerodrome") ||
+      id.includes("station") ||
+      id.includes("bus") ||
+      id.includes("rail") ||
+      id.includes("tram") ||
+      filterStr.includes("bus") ||
+      filterStr.includes("railway") ||
+      filterStr.includes("transit");
+
+    const isShopping =
+      filterStr.includes("shop") ||
+      filterStr.includes("mall") ||
+      filterStr.includes("grocery") ||
+      filterStr.includes("clothing") ||
+      id.includes("shop");
+
+    const isFood =
+      filterStr.includes("restaurant") ||
+      filterStr.includes("cafe") ||
+      filterStr.includes("bar") ||
+      filterStr.includes("fast_food") ||
+      filterStr.includes("bakery") ||
+      id.includes("food");
+
+    const isGenericPoi = id.startsWith("poi");
+
+    let visible = toggles.streetLabels;
+
+    if (isTransit) {
+      visible = toggles.transit;
+    } else if (isShopping) {
+      visible = toggles.shopping;
+    } else if (isFood) {
+      visible = toggles.food;
+    } else if (isGenericPoi) {
+      // Hide other noisy default POIs (banks, pharmacies, hotels, etc.) for a calm editorial map
+      visible = false;
+    }
+
+    try {
+      map.setLayoutProperty(layer.id, "visibility", visible ? "visible" : "none");
+    } catch {
+      // Skip non-toggleable layers silently
+    }
+  }
+}
+
+export function MapCanvas({
+  center,
+  userLocation,
+  places,
+  wanderPlaces,
+  selectedPlaceId,
+  layers,
+  onSelectPlace,
+  onViewportChange,
+  onMapClickCoord,
+  flyToRequest,
+}: MapCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const [showLabels, setShowLabels] = useState(false);
+
+  const onSelectRef = useRef(onSelectPlace);
+  const onViewportRef = useRef(onViewportChange);
+  const onMapClickRef = useRef(onMapClickCoord);
+  const layersRef = useRef(layers);
+
+  onSelectRef.current = onSelectPlace;
+  onViewportRef.current = onViewportChange;
+  onMapClickRef.current = onMapClickCoord;
+  layersRef.current = layers;
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: MAP_STYLE_URL,
+      center: [center.lng, center.lat],
+      zoom: 13.8,
+      attributionControl: { compact: true },
+    });
+
+    map.addControl(
+      new maplibregl.NavigationControl({ showCompass: false }),
+      "bottom-right"
+    );
+
+    const emitViewport = () => {
+      const c = map.getCenter();
+      const b = map.getBounds();
+      const ne = b.getNorthEast();
+      const radiusMeters = Math.min(
+        4000,
+        Math.max(250, Math.round(haversineMeters(c.lat, c.lng, ne.lat, ne.lng) * 0.72))
+      );
+      onViewportRef.current({
+        lat: c.lat,
+        lng: c.lng,
+        zoom: map.getZoom(),
+        radiusMeters,
+      });
+    };
+
+    map.on("load", () => {
+      applyLayerToggles(map, layersRef.current);
+      emitViewport();
+    });
+
+    map.on("styledata", () => {
+      applyLayerToggles(map, layersRef.current);
+    });
+
+    map.on("zoom", () => {
+      const z = map.getZoom();
+      setShowLabels((prev) => {
+        const next = z >= LABEL_ZOOM_THRESHOLD;
+        return prev === next ? prev : next;
+      });
+    });
+
+    map.on("moveend", emitViewport);
+
+    map.on("click", (e) => {
+      const target = e.originalEvent.target as HTMLElement | null;
+      if (target?.closest(".wander-pin")) return;
+      onMapClickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (map.isStyleLoaded()) {
+      applyLayerToggles(map, layers);
+    }
+  }, [layers]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !flyToRequest) return;
+    map.flyTo({
+      center: [flyToRequest.lng, flyToRequest.lat],
+      zoom: flyToRequest.zoom ?? Math.max(map.getZoom(), 15),
+      essential: true,
+      duration: 850,
+    });
+  }, [flyToRequest]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!userLocation) {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      return;
+    }
+
+    if (!userMarkerRef.current) {
+      const el = document.createElement("div");
+      el.className = "wander-pulse";
+      el.style.width = "16px";
+      el.style.height = "16px";
+      el.style.borderRadius = "9999px";
+      el.style.backgroundColor = "#2C5282";
+      el.style.border = "3px solid #FFFFFF";
+      userMarkerRef.current = new maplibregl.Marker({ element: el })
+        .setLngLat([userLocation.lng, userLocation.lat])
+        .addTo(map);
+    } else {
+      userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
+    }
+  }, [userLocation]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    const allPins = [...places, ...wanderPlaces];
+
+    for (const place of allPins) {
+      const meta = CATEGORY_META[place.category];
+      const isSelected = place.id === selectedPlaceId;
+      const isWander = place.source === "wander";
+      const expandPill = showLabels || isSelected || isWander;
+
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "wander-pin";
+      el.title = `${place.name} · ${meta.label}`;
+      el.setAttribute("aria-label", `${place.name} (${meta.label})`);
+      el.style.display = "flex";
+      el.style.alignItems = "center";
+      el.style.justifyContent = "center";
+      el.style.borderRadius = "9999px";
+      el.style.color = "#FFFFFF";
+      el.style.zIndex = isSelected ? "30" : isWander ? "20" : "10";
+
+      if (expandPill) {
+        el.style.gap = "5px";
+        el.style.padding = isSelected ? "6px 11px" : "4px 9px";
+        el.style.border = isSelected
+          ? "2px solid #FFFFFF"
+          : isWander
+          ? "2px dashed #FFE08A"
+          : "1.5px solid #FFFFFF";
+        el.style.backgroundColor = isSelected ? "#1F1C18" : meta.color;
+        el.style.fontSize = "11px";
+        el.style.fontWeight = "600";
+        el.style.letterSpacing = "0.01em";
+        el.style.boxShadow = isSelected
+          ? "0 8px 22px rgba(31,28,24,0.34)"
+          : "0 3px 10px rgba(31,28,24,0.22)";
+        el.style.whiteSpace = "nowrap";
+        el.style.maxWidth = "175px";
+        el.style.overflow = "hidden";
+
+        const dot = document.createElement("span");
+        dot.style.width = "6px";
+        dot.style.height = "6px";
+        dot.style.borderRadius = "9999px";
+        dot.style.flexShrink = "0";
+        dot.style.backgroundColor = isWander ? "#FFE08A" : "rgba(255,255,255,0.9)";
+
+        const label = document.createElement("span");
+        label.textContent =
+          place.name.length > 22 ? place.name.slice(0, 21) + "…" : place.name;
+        label.style.overflow = "hidden";
+        label.style.textOverflow = "ellipsis";
+
+        el.appendChild(dot);
+        el.appendChild(label);
+      } else {
+        el.style.width = "15px";
+        el.style.height = "15px";
+        el.style.border = "2.5px solid #FFFFFF";
+        el.style.backgroundColor = meta.color;
+        el.style.boxShadow = "0 2px 8px rgba(31,28,24,0.28)";
+      }
+
+      el.addEventListener("click", (evt) => {
+        evt.stopPropagation();
+        onSelectRef.current(place);
+      });
+
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: expandPill ? "bottom" : "center",
+      })
+        .setLngLat([place.lng, place.lat])
+        .addTo(map);
+
+      markersRef.current.push(marker);
+    }
+  }, [places, wanderPlaces, selectedPlaceId, showLabels]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="h-full w-full"
+      aria-label="Interactive cultural map"
+    />
+  );
+}

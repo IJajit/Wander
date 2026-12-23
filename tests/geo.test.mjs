@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  clampRadius,
+  formatDistance,
+  haversineMeters,
+  isInMilan,
+  isValidLatLng,
+} from "../lib/geo.ts";
+
+test("isValidLatLng validates bounds", () => {
+  assert.equal(isValidLatLng(45.4642, 9.19), true);
+  assert.equal(isValidLatLng(91, 9.19), false);
+  assert.equal(isValidLatLng(45.46, Number.NaN), false);
+});
+
+test("isInMilan detects Milan vs outside", () => {
+  assert.equal(isInMilan(45.4642, 9.19), true);
+  assert.equal(isInMilan(48.8566, 2.3522), false);
+});
+
+test("haversineMeters calculates reasonable walking distance", () => {
+  // Duomo to Pinacoteca di Brera (~870m)
+  const d = haversineMeters(45.4642, 9.19, 45.4719, 9.1879);
+  assert.ok(d > 750 && d < 1000, `Expected ~870m, got ${d}`);
+});
+
+test("formatDistance formats meters and kilometers", () => {
+  assert.equal(formatDistance(400), "400 m · 5 min walk");
+  assert.equal(formatDistance(1600), "1.6 km");
+});
+
+test("clampRadius bounds values cleanly", () => {
+  assert.equal(clampRadius(50), 200);
+  assert.equal(clampRadius(9999), 4000);
+  assert.equal(clampRadius("invalid", 700), 700);
+});
