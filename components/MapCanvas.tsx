@@ -22,6 +22,7 @@ interface MapCanvasProps {
   }) => void;
   onMapClickCoord: (coord: { lat: number; lng: number }) => void;
   flyToRequest: { lat: number; lng: number; zoom?: number; seq: number } | null;
+  resetNorthSeq?: number;
 }
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
@@ -153,6 +154,7 @@ export function MapCanvas({
   onViewportChange,
   onMapClickCoord,
   flyToRequest,
+  resetNorthSeq,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -255,6 +257,12 @@ export function MapCanvas({
       duration: 850,
     });
   }, [flyToRequest]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !resetNorthSeq) return;
+    map.easeTo({ bearing: 0, pitch: 0, duration: 500 });
+  }, [resetNorthSeq]);
 
   useEffect(() => {
     const map = mapRef.current;

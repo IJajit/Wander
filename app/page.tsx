@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Layers, LocateFixed } from "lucide-react";
+import { BookOpen, Compass, Layers, LocateFixed, MapPin } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -67,6 +67,8 @@ export default function HomePage() {
     culture: false,
   });
   const [layersOpen, setLayersOpen] = useState(false);
+  const [resetNorthSeq, setResetNorthSeq] = useState(0);
+  const [mobilePinMenu, setMobilePinMenu] = useState<Place | null>(null);
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
@@ -293,8 +295,7 @@ export default function HomePage() {
   function handleMapClickCoord(coord: { lat: number; lng: number }) {
     setLayersOpen(false);
     setDroppedPin(coord);
-    setPanelOpen(true);
-    setSelectedPlace({
+    const pinPlace: Place = {
       id: `pin-${coord.lat.toFixed(4)}-${coord.lng.toFixed(4)}`,
       name: "Dropped Pin",
       category: "hidden",
@@ -305,7 +306,19 @@ export default function HomePage() {
       history: "Fetching live Wikipedia context for this exact coordinate…",
       culturalNote: "Your explorer pin is active — the list on the right updates with places right around you.",
       source: "osm",
-    });
+    };
+
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      // Mobile: keep map open and show two compact popup buttons above Location
+      setSelectedPlace(null);
+      setPanelOpen(false);
+      setMobilePinMenu(pinPlace);
+      return;
+    }
+
+    setMobilePinMenu(null);
+    setPanelOpen(true);
+    setSelectedPlace(pinPlace);
   }
 
   function handleToggleSave(place: Place) {
@@ -353,6 +366,7 @@ export default function HomePage() {
         onViewportChange={setViewport}
         onMapClickCoord={handleMapClickCoord}
         flyToRequest={flyToRequest}
+        resetNorthSeq={resetNorthSeq}
       />
 
       {/* Top floating bar: Search + Journal, then Category Filters */}
@@ -382,6 +396,15 @@ export default function HomePage() {
 
         {/* Category filter strip */}
         <div className="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {droppedPin && (
+            <button
+              type="button"
+              onClick={() => { setDroppedPin(null); setMobilePinMenu(null); }}
+              className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
+            >
+              Clear pin ×
+            </button>
+          )}
           {ALL_CATEGORIES.map((cat) => {
             const active = activeCategory === cat;
             const label = cat === "all" ? "All" : CATEGORY_META[cat].label;
@@ -409,28 +432,51 @@ export default function HomePage() {
               Clear filter ×
             </button>
           )}
-          {droppedPin && (
-            <button
-              type="button"
-              onClick={() => setDroppedPin(null)}
-              className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
-            >
-              Clear pin ×
-            </button>
-          )}
+
         </div>
       </header>
 
-      {/* Bottom-left Location button */}
-      <button
-        type="button"
-        onClick={handleLocateMe}
-        aria-label="Center on my location"
-        title="Center on my location"
-        className="fixed bottom-5 left-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E0D6] bg-white/95 text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.16)] backdrop-blur transition hover:border-[#B85032] hover:text-[#B85032]"
-      >
-        <LocateFixed className="h-4 w-4" />
-      </button>
+      {/* Bottom-left mobile pin popups + Location button */}
+      <div className="fixed bottom-5 left-4 z-30 flex flex-col items-start gap-2">
+        {mobilePinMenu && droppedPin && (
+          <div className="flex flex-col items-start gap-1.5 md:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setPanelOpen(false);
+                setSelectedPlace(mobilePinMenu);
+                setMobilePinMenu(null);
+              }}
+              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032]"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#B85032]" />
+              Drop pin
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPlace(null);
+                setPanelOpen(true);
+                setMobilePinMenu(null);
+              }}
+              className="flex items-center gap-1.5 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] shadow-[0_8px_22px_rgba(31,28,24,0.22)]"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              Around pin
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          aria-label="Center on my location"
+          title="Center on my location"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E0D6] bg-white/95 text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.16)] backdrop-blur transition hover:border-[#B85032] hover:text-[#B85032]"
+        >
+          <LocateFixed className="h-4 w-4" />
+        </button>
+      </div>
 
       {/* Map Labels / Layers toggle cleanly above bottom-right zoom + attribution */}
       <div className="fixed bottom-[122px] right-2.5 z-30 flex flex-col items-end gap-2">
@@ -468,6 +514,26 @@ export default function HomePage() {
 
         <button
           type="button"
+          onClick={() => setResetNorthSeq((n) => n + 1)}
+          aria-label="Reset map to North"
+          title="Face North"
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[#E7E0D6] bg-white text-[#1F1C18] shadow-[0_4px_14px_rgba(31,28,24,0.12)] transition hover:border-[#B85032]"
+        >
+          <Compass className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setResetNorthSeq((n) => n + 1)}
+          aria-label="Reset map to North"
+          title="Face North"
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[#E7E0D6] bg-white text-[#1F1C18] shadow-[0_4px_14px_rgba(31,28,24,0.12)] transition hover:border-[#B85032]"
+        >
+          <Compass className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => setLayersOpen((o) => !o)}
           aria-label="Toggle map labels"
           title="Map labels & layers"
@@ -490,6 +556,7 @@ export default function HomePage() {
           loading={loadingLive && visiblePlaces.length === 0}
           onClose={() => setPanelOpen(false)}
           onSelectPlace={(p) => {
+            if (typeof window !== "undefined" && window.innerWidth < 768) setPanelOpen(false);
             setSelectedPlace(p);
             flyTo(p.lat, p.lng);
           }}
