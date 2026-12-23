@@ -26,59 +26,114 @@ interface MapCanvasProps {
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 const LABEL_ZOOM_THRESHOLD = 14.8;
 
+const FOOD_CLASSES = [
+  "restaurant",
+  "cafe",
+  "bar",
+  "fast_food",
+  "bakery",
+  "ice_cream",
+  "beer",
+  "alcohol_shop",
+];
+
+const SHOPPING_CLASSES = [
+  "shop",
+  "grocery",
+  "clothing_store",
+  "supermarket",
+  "department_store",
+  "mall",
+  "jewelry",
+  "shoes",
+  "books",
+  "convenience",
+  "hardware",
+  "furniture",
+];
+
+const CULTURE_CLASSES = [
+  "museum",
+  "gallery",
+  "art_gallery",
+  "attraction",
+  "castle",
+  "monument",
+  "theatre",
+  "library",
+  "park",
+  "garden",
+  "zoo",
+  "place_of_worship",
+  "cinema",
+];
+
+const POI_RANK_FILTERS: Record<string, [number, number | null]> = {
+  poi_r20: [20, null],
+  poi_r7: [7, 20],
+  poi_r1: [1, 7],
+};
+
 function applyLayerToggles(map: maplibregl.Map, toggles: MapLayerToggles) {
   const style = map.getStyle();
   if (!style?.layers) return;
 
+  const allowedClasses: string[] = [];
+  if (toggles.food) allowedClasses.push(...FOOD_CLASSES);
+  if (toggles.shopping) allowedClasses.push(...SHOPPING_CLASSES);
+  if (toggles.culture) allowedClasses.push(...CULTURE_CLASSES);
+
   for (const layer of style.layers) {
     if (layer.type !== "symbol") continue;
-    const id = layer.id.toLowerCase();
-    const filterStr = JSON.stringify(layer.filter ?? "").toLowerCase();
-
-    const isTransit =
-      id.includes("transit") ||
-      id.includes("airport") ||
-      id.includes("aerodrome") ||
-      id.includes("station") ||
-      id.includes("bus") ||
-      id.includes("rail") ||
-      id.includes("tram") ||
-      filterStr.includes("bus") ||
-      filterStr.includes("railway") ||
-      filterStr.includes("transit");
-
-    const isShopping =
-      filterStr.includes("shop") ||
-      filterStr.includes("mall") ||
-      filterStr.includes("grocery") ||
-      filterStr.includes("clothing") ||
-      id.includes("shop");
-
-    const isFood =
-      filterStr.includes("restaurant") ||
-      filterStr.includes("cafe") ||
-      filterStr.includes("bar") ||
-      filterStr.includes("fast_food") ||
-      filterStr.includes("bakery") ||
-      id.includes("food");
-
-    const isGenericPoi = id.startsWith("poi");
-
-    let visible = toggles.streetLabels;
-
-    if (isTransit) {
-      visible = toggles.transit;
-    } else if (isShopping) {
-      visible = toggles.shopping;
-    } else if (isFood) {
-      visible = toggles.food;
-    } else if (isGenericPoi) {
-      // Hide other noisy default POIs (banks, pharmacies, hotels, etc.) for a calm editorial map
-      visible = false;
-    }
+    const id = layer.id;
 
     try {
-      map.setLayoutProperty(layer.id, "visibility", visible ? "visible" : "none");
+      // Transit / Bus stops
+      if (id === "poi_transit" || id === "airport") {
+        map.setLayoutProperty(
+          id,
+          "visibility",
+          toggles.transit ? "visible" : "none"
+        );
+        continue;
+      }
+
+      // OpenFreeMap POIs (food, shopping, landmarks all live in poi_r1/r7/r20)
+      if (id in POI_RANK_FILTERS) {
+        if (allowedClasses.length === 0) {
+          map.setLayoutProperty(id, "visibility", "none");
+        } else {
+          const [minRank, maxRank] = POI_RANK_FILTERS[id];
+          const conds: unknown[] = [
+            ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false],
+            [">=", ["get", "rank"], minRank],
+            ["match", ["get", "class"], allowedClasses, true, false],
+          ];
+          if (maxRank !== null) {
+            conds.push(["<", ["get", "rank"], maxRank]);
+          }
+          map.setFilter(id, ["all", ...conds] as maplibregl.FilterSpecification);
+          map.setLayoutProperty(id, "visibility", "visible");
+        }
+        continue;
+      }
+
+      // Road arrows stay subtle with street labels
+      if (id.startsWith("road_one_way")) {
+        map.setLayoutProperty(
+          id,
+          "visibility",
+          toggles.streetLabels ? "visible" : "none"
+        );
+        continue;
+      }
+
+      // Street names, place names, water names
+      map.setLayoutProperty(
+        id,
+        "visibility",
+        toggles.streetLabels ? "visible" : "none"
+      );
     } catch {
       // Skip non-toggleable layers silently
     }
@@ -121,9 +176,13 @@ export function MapCanvas({
       style: MAP_STYLE_URL,
       center: [center.lng, center.lat],
       zoom: 13.8,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
 
+    map.addControl(
+      new maplibregl.AttributionControl({ compact: true }),
+      "bottom-right"
+    );
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: false }),
       "bottom-right"
@@ -148,10 +207,6 @@ export function MapCanvas({
     map.on("load", () => {
       applyLayerToggles(map, layersRef.current);
       emitViewport();
-    });
-
-    map.on("styledata", () => {
-      applyLayerToggles(map, layersRef.current);
     });
 
     map.on("zoom", () => {

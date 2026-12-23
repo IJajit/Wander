@@ -7,7 +7,6 @@ import { CATEGORY_META, type Place } from "@/lib/types";
 interface WanderPanelProps {
   title: string;
   subtitle?: string;
-  footerLabel?: string;
   places: Place[];
   loading: boolean;
   onClose: () => void;
@@ -17,7 +16,6 @@ interface WanderPanelProps {
 export function WanderPanel({
   title,
   subtitle,
-  footerLabel,
   places,
   loading,
   onClose,
@@ -26,7 +24,7 @@ export function WanderPanel({
   if (!loading && places.length === 0 && !subtitle) return null;
 
   return (
-    <div className="fixed bottom-20 left-3 right-3 z-30 flex max-h-[50vh] flex-col overflow-hidden rounded-3xl border border-[#E7E0D6] bg-[#FAF7F2]/98 shadow-[0_14px_40px_rgba(31,28,24,0.18)] backdrop-blur md:bottom-auto md:left-auto md:right-4 md:top-[116px] md:max-h-[calc(100dvh-190px)] md:w-[330px]">
+    <div className="fixed bottom-20 left-3 right-3 z-30 flex max-h-[50vh] flex-col overflow-hidden rounded-3xl border border-[#E7E0D6] bg-[#FAF7F2]/98 shadow-[0_14px_40px_rgba(31,28,24,0.18)] backdrop-blur md:bottom-auto md:left-auto md:right-4 md:top-[116px] md:max-h-[calc(100dvh-250px)] md:w-[330px]">
       <div className="flex items-center justify-between border-b border-[#E7E0D6] px-4 py-3">
         <div className="flex items-center gap-2">
           <Compass className="h-4 w-4 shrink-0 text-[#B85032]" />
@@ -47,7 +45,7 @@ export function WanderPanel({
       <div className="thin-scroll flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {loading && (
           <p className="py-4 text-center text-xs text-[#6B645B]">
-            Scanning OpenStreetMap, Wikipedia & local history around your map…
+            Scanning this area…
           </p>
         )}
 
@@ -87,11 +85,6 @@ export function WanderPanel({
                 </button>
               );
             })}
-            {footerLabel && (
-              <div className="pt-1 text-center text-[10px] uppercase tracking-wider text-[#9C9489]">
-                {footerLabel}
-              </div>
-            )}
           </>
         )}
       </div>

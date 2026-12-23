@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
-  Compass,
   Layers,
   LocateFixed,
-  Sparkles,
 } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
@@ -69,6 +67,7 @@ export default function HomePage() {
     transit: false,
     shopping: false,
     food: false,
+    culture: false,
   });
   const [layersOpen, setLayersOpen] = useState(false);
 
@@ -406,22 +405,6 @@ export default function HomePage() {
       {/* Top floating bar */}
       <header className="pointer-events-none fixed left-0 right-0 top-0 z-30 flex flex-col gap-2 p-3 md:p-4">
         <div className="pointer-events-auto flex items-center gap-2.5">
-          {/* Brand mark */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedPlace(null);
-              setActiveCategory("all");
-              setPanelMode("none");
-              flyTo(MILAN_CENTER.lat, MILAN_CENTER.lng, 13.8);
-            }}
-            className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 shadow-[0_6px_24px_rgba(31,28,24,0.1)] backdrop-blur"
-          >
-            <Compass className="h-4 w-4 text-[#B85032]" />
-            <span className="font-editorial text-base font-semibold tracking-tight text-[#1F1C18]">
-              Wander
-            </span>
-          </button>
 
           {/* Search */}
           <div className="flex-1">
@@ -478,8 +461,7 @@ export default function HomePage() {
           disabled={wanderLoading}
           className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#1F1C18] px-5 py-3 text-sm font-semibold text-[#FAF7F2] shadow-[0_10px_28px_rgba(31,28,24,0.3)] transition hover:bg-[#B85032] disabled:opacity-70"
         >
-          <Sparkles className="h-4 w-4 text-[#FFE08A]" />
-          {wanderLoading ? "Wandering…" : "Wander Here"}
+          {wanderLoading ? "Wandering…" : "Wander"}
         </button>
 
         <button
@@ -494,7 +476,7 @@ export default function HomePage() {
       </div>
 
       {/* Map Labels / Layers toggle above bottom-right zoom controls */}
-      <div className="fixed bottom-[102px] right-2.5 z-30 flex flex-col items-end gap-2">
+      <div className="fixed bottom-[118px] right-2.5 z-30 flex flex-col items-end gap-2">
         {layersOpen && (
           <div className="w-52 rounded-2xl border border-[#E7E0D6] bg-white/95 p-3 shadow-[0_12px_32px_rgba(31,28,24,0.16)] backdrop-blur">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
@@ -505,7 +487,7 @@ export default function HomePage() {
                 ["streetLabels", "Street & Place Labels"],
                 ["transit", "Bus Stops & Transit"],
                 ["shopping", "Shopping"],
-                ["food", "Food & Drink"],
+                ["food", "Food & Drink"], ["culture", "Museums & Landmarks"],
               ] as Array<[keyof MapLayerToggles, string]>
             ).map(([key, label]) => (
               <label
@@ -546,7 +528,6 @@ export default function HomePage() {
         <WanderPanel
           title={panelTitle}
           subtitle={panelSubtitle}
-          footerLabel={panelFooter}
           places={panelPlaces}
           loading={panelMode === "wander" && wanderLoading}
           onClose={() => setPanelMode("none")}

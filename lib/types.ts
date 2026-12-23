@@ -12,6 +12,7 @@ export interface MapLayerToggles {
   transit: boolean;
   shopping: boolean;
   food: boolean;
+  culture: boolean;
 }
 
 export interface Neighborhood {
