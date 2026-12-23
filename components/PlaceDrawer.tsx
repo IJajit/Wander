@@ -61,6 +61,7 @@ export function PlaceDrawer({
   const [note, setNote] = useState(savedNote);
   const [noteSavedFlash, setNoteSavedFlash] = useState(false);
   const [wikiExtra, setWikiExtra] = useState<{
+    title?: string;
     extract: string;
     description?: string;
     thumbnail?: string;
@@ -100,6 +101,7 @@ export function PlaceDrawer({
       .then((data) => {
         if (data?.summary?.extract) {
           setWikiExtra({
+            title: data.matchedTitle ?? data.summary.title,
             extract: data.summary.extract,
             description: data.summary.description,
             thumbnail: data.summary.thumbnail,
@@ -115,6 +117,8 @@ export function PlaceDrawer({
 
   if (!place) return null;
 
+  const isDroppedPin = place.id.startsWith("pin-");
+  const displayTitle = isDroppedPin && wikiExtra?.title ? wikiExtra.title : place.name;
   const heroImage = place.imageUrl ?? wikiExtra?.thumbnail;
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
 
@@ -124,7 +128,7 @@ export function PlaceDrawer({
       : isPlaceholderHistory(place.history) && loadingWiki
       ? "Loading live historical context from Wikipedia…"
       : isPlaceholderHistory(place.history)
-      ? `${place.name} is mapped live via OpenStreetMap. Use Ask the Guide below to explore more about this spot.`
+      ? `${displayTitle} is mapped live via OpenStreetMap. Use Ask the Guide below to explore more about this spot.`
       : place.history;
 
   const locationLabel =
@@ -163,7 +167,7 @@ export function PlaceDrawer({
 
   return (
     <aside
-      aria-label={`Details for ${place.name}`}
+      aria-label={`Details for ${displayTitle}`}
       className="fixed bottom-0 left-0 right-0 z-40 flex max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-[#E7E0D6] bg-[#FAF7F2] shadow-[0_-12px_40px_rgba(31,28,24,0.18)] md:bottom-5 md:left-4 md:right-auto md:top-[116px] md:max-h-none md:w-[375px] md:rounded-3xl"
     >
       {/* Mobile drag bar */}
@@ -175,7 +179,7 @@ export function PlaceDrawer({
       <div className="border-b border-[#E7E0D6] px-5 pb-3.5 pt-3.5">
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-editorial text-[24px] font-medium leading-tight text-[#1F1C18]">
-            {place.name}
+            {displayTitle}
           </h2>
           <div className="flex shrink-0 items-center gap-1">
             <button
@@ -237,7 +241,7 @@ export function PlaceDrawer({
         {heroImage && (
           <img
             src={heroImage}
-            alt={place.name}
+            alt={displayTitle}
             className="h-44 w-full rounded-2xl border border-[#E7E0D6] object-cover"
           />
         )}

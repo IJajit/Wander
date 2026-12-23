@@ -1,11 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  BookOpen,
-  Layers,
-  LocateFixed,
-} from "lucide-react";
+import { BookOpen, Layers, LocateFixed } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -22,7 +18,6 @@ import {
   type PlaceCategory,
   type SavedEntry,
   type SearchSuggestion,
-  type WanderResult,
 } from "@/lib/types";
 import { JournalDrawer } from "@/components/JournalDrawer";
 import { MapCanvas } from "@/components/MapCanvas";
@@ -41,8 +36,6 @@ const ALL_CATEGORIES: Array<"all" | PlaceCategory> = [
   "hidden",
 ];
 
-type PanelMode = "none" | "wander" | "category";
-
 export default function HomePage() {
   const [viewport, setViewport] = useState<{
     lat: number;
@@ -59,6 +52,10 @@ export default function HomePage() {
     lat: number;
     lng: number;
   } | null>(null);
+  const [droppedPin, setDroppedPin] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [activeCategory, setActiveCategory] = useState<"all" | PlaceCategory>(
     "all"
   );
@@ -71,12 +68,10 @@ export default function HomePage() {
   });
   const [layersOpen, setLayersOpen] = useState(false);
 
-  const [panelMode, setPanelMode] = useState<PanelMode>("none");
+  const [panelOpen, setPanelOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
-  const [liveCategoryPlaces, setLiveCategoryPlaces] = useState<Place[]>([]);
-  const [loadingCategory, setLoadingCategory] = useState(false);
-  const [wanderResult, setWanderResult] = useState<WanderResult | null>(null);
-  const [wanderLoading, setWanderLoading] = useState(false);
+  const [livePlaces, setLivePlaces] = useState<Place[]>([]);
+  const [loadingLive, setLoadingLive] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [journal, setJournal] = useState<SavedEntry[]>([]);
   const [flyToRequest, setFlyToRequest] = useState<{
@@ -110,6 +105,7 @@ export default function HomePage() {
           lng: pos.coords.longitude,
         };
         setUserLocation(coords);
+        setDroppedPin(null);
         flyTo(coords.lat, coords.lng, 15.2);
       },
       () => {},
@@ -140,22 +136,22 @@ export default function HomePage() {
     );
   }, [flyTo]);
 
-  // Dynamically load live OSM places in the current zoomed area whenever a category is active
-  useEffect(() => {
-    if (activeCategory === "all") {
-      setLiveCategoryPlaces([]);
-      setLoadingCategory(false);
-      return;
-    }
+  // Reference point: dropped human pin if placed, otherwise current map viewport center
+  const searchCenter = droppedPin ?? viewport;
+  const searchRadius = droppedPin
+    ? Math.min(900, viewport.radiusMeters)
+    : viewport.radiusMeters;
 
+  // Automatically fetch live places whenever user zooms, pans, changes filter, or drops a human pin
+  useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setLoadingCategory(true);
+      setLoadingLive(true);
       try {
         const params = new URLSearchParams({
-          lat: viewport.lat.toFixed(5),
-          lng: viewport.lng.toFixed(5),
-          radius: String(viewport.radiusMeters),
+          lat: searchCenter.lat.toFixed(5),
+          lng: searchCenter.lng.toFixed(5),
+          radius: String(searchRadius),
           category: activeCategory,
         });
         const res = await fetch(`/api/nearby?${params.toString()}`, {
@@ -166,27 +162,27 @@ export default function HomePage() {
         const osmList: Place[] = Array.isArray(data?.osmPlaces)
           ? data.osmPlaces
           : [];
-        setLiveCategoryPlaces(osmList);
+        setLivePlaces(osmList);
       } catch {
-        // Ignore aborted requests on rapid pan/zoom
+        // Ignore aborted requests during rapid pan/zoom
       } finally {
-        setLoadingCategory(false);
+        setLoadingLive(false);
       }
-    }, 450);
+    }, 350);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [activeCategory, viewport.lat, viewport.lng, viewport.radiusMeters]);
+  }, [activeCategory, searchCenter.lat, searchCenter.lng, searchRadius]);
 
   const nearestNeighborhood = useMemo(() => {
     let best = MILAN_NEIGHBORHOODS[0];
     let bestDist = Infinity;
     for (const n of MILAN_NEIGHBORHOODS) {
       const d = haversineMeters(
-        viewport.lat,
-        viewport.lng,
+        searchCenter.lat,
+        searchCenter.lng,
         n.center[1],
         n.center[0]
       );
@@ -196,11 +192,11 @@ export default function HomePage() {
       }
     }
     return bestDist < 3000 ? best.name : "Nearby";
-  }, [viewport.lat, viewport.lng]);
+  }, [searchCenter.lat, searchCenter.lng]);
 
-  // Merge curated Milan places + live OSM places inside current zoom radius
+  // Merge curated Milan places + live Photon OpenStreetMap places sorted by distance
   const visiblePlaces = useMemo(() => {
-    const refPoint = userLocation ?? viewport;
+    const refPoint = droppedPin ?? userLocation ?? viewport;
     const curatedFiltered = CURATED_MILAN_PLACES.filter(
       (p) => activeCategory === "all" || p.category === activeCategory
     ).map((p) => ({
@@ -213,22 +209,16 @@ export default function HomePage() {
       ),
     }));
 
-    if (activeCategory === "all") {
-      return curatedFiltered.sort(
-        (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
-      );
-    }
-
     const seen = new Set(curatedFiltered.map((p) => p.name.toLowerCase()));
     const merged: Place[] = [...curatedFiltered];
 
-    for (const p of liveCategoryPlaces) {
+    for (const p of livePlaces) {
       const key = p.name.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
       merged.push({
         ...p,
-        category: activeCategory,
+        category: activeCategory === "all" ? p.category : activeCategory,
         neighborhood:
           p.neighborhood && p.neighborhood !== "Nearby"
             ? p.neighborhood
@@ -247,17 +237,12 @@ export default function HomePage() {
     );
   }, [
     activeCategory,
-    liveCategoryPlaces,
+    livePlaces,
     nearestNeighborhood,
+    droppedPin,
     userLocation,
     viewport,
   ]);
-
-  const filteredWanderPlaces = useMemo(() => {
-    const list = wanderResult?.discoveries ?? [];
-    if (activeCategory === "all") return list;
-    return list.filter((p) => p.category === activeCategory);
-  }, [wanderResult, activeCategory]);
 
   const selectedEntry = useMemo(
     () => journal.find((e) => e.place.id === selectedPlace?.id) ?? null,
@@ -266,46 +251,11 @@ export default function HomePage() {
 
   function handleCategoryClick(cat: "all" | PlaceCategory) {
     setActiveCategory(cat);
-    if (cat === "all") {
-      setPanelMode("none");
-      return;
-    }
-    setPanelMode("category");
-  }
-
-  async function handleWander() {
-    setWanderLoading(true);
-    setPanelMode("wander");
-    setActiveCategory("all");
-    setSelectedPlace(null);
-    try {
-      const res = await fetch("/api/wander", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lat: viewport.lat,
-          lng: viewport.lng,
-          neighborhood: nearestNeighborhood,
-        }),
-      });
-      if (!res.ok) throw new Error("Wander request failed");
-      const data: WanderResult = await res.json();
-      setWanderResult(data);
-    } catch {
-      setWanderResult({
-        center: { lat: viewport.lat, lng: viewport.lng },
-        areaSummary:
-          "Open-data servers are busy right now — tap any curated pin or try Wander again in a moment.",
-        mode: "open-data",
-        discoveries: [],
-        generatedAt: new Date().toISOString(),
-      });
-    } finally {
-      setWanderLoading(false);
-    }
+    setPanelOpen(true);
   }
 
   function handlePickSuggestion(s: SearchSuggestion) {
+    setDroppedPin({ lat: s.lat, lng: s.lng });
     flyTo(s.lat, s.lng, 15.6);
     if (s.place) {
       setSelectedPlace(s.place);
@@ -320,8 +270,7 @@ export default function HomePage() {
       lng: s.lng,
       shortBrief: `Exploring ${s.title}.`,
       history: "Fetching live Wikipedia context for this location…",
-      culturalNote:
-        "Hit Wander while centered here to uncover nearby stories, cafes, and hidden corners.",
+      culturalNote: "Click the location link above for walking directions.",
       source: "osm",
       wikiTitle: s.title,
     });
@@ -329,21 +278,18 @@ export default function HomePage() {
 
   function handleMapClickCoord(coord: { lat: number; lng: number }) {
     setLayersOpen(false);
+    setDroppedPin(coord);
+    setPanelOpen(true);
     setSelectedPlace({
       id: `pin-${coord.lat.toFixed(4)}-${coord.lng.toFixed(4)}`,
-      name:
-        nearestNeighborhood !== "Nearby"
-          ? `Around ${nearestNeighborhood}`
-          : "Dropped Pin",
+      name: "Dropped Pin",
       category: "hidden",
       neighborhood: nearestNeighborhood,
       lat: coord.lat,
       lng: coord.lng,
-      shortBrief: "Checking nearby history and stories around this exact spot.",
-      history:
-        "We're checking Wikipedia GeoSearch for landmarks right around this point. You can also ask the guide a question below.",
-      culturalNote:
-        "Tip: press Wander Here to scan nearby restaurants, museums, and hidden corners around this pin.",
+      shortBrief: "Looking up the closest landmark around this spot.",
+      history: "Fetching live Wikipedia context for this exact coordinate…",
+      culturalNote: "Your explorer pin is active — the list on the right updates with places right around you.",
       source: "osm",
     });
   }
@@ -360,28 +306,20 @@ export default function HomePage() {
     updateJournal(upsertSavedPlace(journal, place, note));
   }
 
-  let panelTitle = "";
-  let panelSubtitle: string | undefined;
-  let panelFooter: string | undefined;
-  let panelPlaces: Place[] = [];
+  const panelTitle =
+    activeCategory === "all"
+      ? droppedPin
+        ? "Around Your Pin"
+        : "Explore This Area"
+      : CATEGORY_META[activeCategory].label;
 
-  if (panelMode === "wander") {
-    panelTitle = "Nearby Discoveries";
-    panelSubtitle = wanderResult?.areaSummary;
-    panelPlaces = filteredWanderPlaces;
-    panelFooter =
-      wanderResult?.mode === "gemini"
-        ? "Powered by Open Data + Gemini"
-        : "Powered by OpenStreetMap + Wikipedia";
-  } else if (panelMode === "category" && activeCategory !== "all") {
-    const meta = CATEGORY_META[activeCategory];
-    panelTitle = meta.label;
-    panelSubtitle = loadingCategory
-      ? `Scanning this area for ${meta.label.toLowerCase()}…`
-      : `${visiblePlaces.length} places in view · Zoom in or out to update.`;
-    panelPlaces = visiblePlaces;
-    panelFooter = "Curated + Live OpenStreetMap";
-  }
+  const panelSubtitle = loadingLive
+    ? `Scanning this area for ${
+        activeCategory === "all"
+          ? "places to explore"
+          : CATEGORY_META[activeCategory].label.toLowerCase()
+      }…`
+    : `${visiblePlaces.length} places in view · Zoom or drop a pin anywhere.`;
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#FAF7F2]">
@@ -389,8 +327,9 @@ export default function HomePage() {
       <MapCanvas
         center={viewport}
         userLocation={userLocation}
+        droppedPin={droppedPin}
         places={visiblePlaces}
-        wanderPlaces={filteredWanderPlaces}
+        wanderPlaces={[]}
         selectedPlaceId={selectedPlace?.id ?? null}
         layers={layers}
         onSelectPlace={(p) => {
@@ -402,11 +341,9 @@ export default function HomePage() {
         flyToRequest={flyToRequest}
       />
 
-      {/* Top floating bar */}
+      {/* Top floating bar: Search + Journal, then Category Filters */}
       <header className="pointer-events-none fixed left-0 right-0 top-0 z-30 flex flex-col gap-2 p-3 md:p-4">
         <div className="pointer-events-auto flex items-center gap-2.5">
-
-          {/* Search */}
           <div className="flex-1">
             <SearchBar
               curatedPlaces={CURATED_MILAN_PLACES}
@@ -414,7 +351,6 @@ export default function HomePage() {
             />
           </div>
 
-          {/* Journal button */}
           <button
             type="button"
             onClick={() => setJournalOpen(true)}
@@ -430,7 +366,7 @@ export default function HomePage() {
           </button>
         </div>
 
-        {/* Category filter strip (clean, no area pills) */}
+        {/* Category filter strip */}
         <div className="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {ALL_CATEGORIES.map((cat) => {
             const active = activeCategory === cat;
@@ -450,33 +386,31 @@ export default function HomePage() {
               </button>
             );
           })}
+          {droppedPin && (
+            <button
+              type="button"
+              onClick={() => setDroppedPin(null)}
+              className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
+            >
+              Clear pin ×
+            </button>
+          )}
         </div>
       </header>
 
-      {/* Bottom center Wander CTA + Locate */}
-      <div className="pointer-events-none fixed bottom-5 left-0 right-0 z-30 flex items-center justify-center gap-2.5 px-4">
-        <button
-          type="button"
-          onClick={handleWander}
-          disabled={wanderLoading}
-          className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#1F1C18] px-5 py-3 text-sm font-semibold text-[#FAF7F2] shadow-[0_10px_28px_rgba(31,28,24,0.3)] transition hover:bg-[#B85032] disabled:opacity-70"
-        >
-          {wanderLoading ? "Wandering…" : "Wander"}
-        </button>
+      {/* Bottom-left Location button */}
+      <button
+        type="button"
+        onClick={handleLocateMe}
+        aria-label="Center on my location"
+        title="Center on my location"
+        className="fixed bottom-5 left-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E0D6] bg-white/95 text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.16)] backdrop-blur transition hover:border-[#B85032] hover:text-[#B85032]"
+      >
+        <LocateFixed className="h-4 w-4" />
+      </button>
 
-        <button
-          type="button"
-          onClick={handleLocateMe}
-          aria-label="Center on my location"
-          title="Center on my location"
-          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E0D6] bg-white/95 text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.16)] backdrop-blur transition hover:border-[#B85032] hover:text-[#B85032]"
-        >
-          <LocateFixed className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Map Labels / Layers toggle above bottom-right zoom controls */}
-      <div className="fixed bottom-[118px] right-2.5 z-30 flex flex-col items-end gap-2">
+      {/* Map Labels / Layers toggle cleanly above bottom-right zoom + attribution */}
+      <div className="fixed bottom-[122px] right-2.5 z-30 flex flex-col items-end gap-2">
         {layersOpen && (
           <div className="w-52 rounded-2xl border border-[#E7E0D6] bg-white/95 p-3 shadow-[0_12px_32px_rgba(31,28,24,0.16)] backdrop-blur">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
@@ -487,7 +421,8 @@ export default function HomePage() {
                 ["streetLabels", "Street & Place Labels"],
                 ["transit", "Bus Stops & Transit"],
                 ["shopping", "Shopping"],
-                ["food", "Food & Drink"], ["culture", "Museums & Landmarks"],
+                ["food", "Food & Drink"],
+                ["culture", "Museums & Landmarks"],
               ] as Array<[keyof MapLayerToggles, string]>
             ).map(([key, label]) => (
               <label
@@ -523,14 +458,14 @@ export default function HomePage() {
         </button>
       </div>
 
-      {/* Right-hand panel (Wander / Category live results) */}
-      {panelMode !== "none" && (
+      {/* Live auto-updating right-hand panel */}
+      {panelOpen && (
         <WanderPanel
           title={panelTitle}
           subtitle={panelSubtitle}
-          places={panelPlaces}
-          loading={panelMode === "wander" && wanderLoading}
-          onClose={() => setPanelMode("none")}
+          places={visiblePlaces}
+          loading={loadingLive && visiblePlaces.length === 0}
+          onClose={() => setPanelOpen(false)}
           onSelectPlace={(p) => {
             setSelectedPlace(p);
             flyTo(p.lat, p.lng, 15.8);

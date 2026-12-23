@@ -17,3 +17,6 @@ Milan/*.epub
 .DS_Store
 *.log
 .vercel
+
+# Local recordings
+*.mp4

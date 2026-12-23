@@ -8,6 +8,7 @@ import { CATEGORY_META, type MapLayerToggles, type Place } from "@/lib/types";
 interface MapCanvasProps {
   center: { lat: number; lng: number };
   userLocation: { lat: number; lng: number } | null;
+  droppedPin: { lat: number; lng: number } | null;
   places: Place[];
   wanderPlaces: Place[];
   selectedPlaceId: string | null;
@@ -143,6 +144,7 @@ function applyLayerToggles(map: maplibregl.Map, toggles: MapLayerToggles) {
 export function MapCanvas({
   center,
   userLocation,
+  droppedPin,
   places,
   wanderPlaces,
   selectedPlaceId,
@@ -156,6 +158,7 @@ export function MapCanvas({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const droppedMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [showLabels, setShowLabels] = useState(false);
 
   const onSelectRef = useRef(onSelectPlace);
@@ -180,11 +183,11 @@ export function MapCanvas({
     });
 
     map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
+      new maplibregl.NavigationControl({ showCompass: false }),
       "bottom-right"
     );
     map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false }),
+      new maplibregl.AttributionControl({ compact: true }),
       "bottom-right"
     );
 
@@ -278,6 +281,42 @@ export function MapCanvas({
       userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
     }
   }, [userLocation]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!droppedPin) {
+      droppedMarkerRef.current?.remove();
+      droppedMarkerRef.current = null;
+      return;
+    }
+
+    if (!droppedMarkerRef.current) {
+      const el = document.createElement("div");
+      el.setAttribute("aria-label", "Dropped explorer pin");
+      el.style.width = "30px";
+      el.style.height = "30px";
+      el.style.borderRadius = "9999px";
+      el.style.backgroundColor = "#B85032";
+      el.style.border = "2.5px solid #FFFFFF";
+      el.style.boxShadow = "0 6px 18px rgba(31,28,24,0.34)";
+      el.style.display = "flex";
+      el.style.alignItems = "center";
+      el.style.justifyContent = "center";
+      el.innerHTML =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>';
+
+      droppedMarkerRef.current = new maplibregl.Marker({
+        element: el,
+        anchor: "bottom",
+      })
+        .setLngLat([droppedPin.lng, droppedPin.lat])
+        .addTo(map);
+    } else {
+      droppedMarkerRef.current.setLngLat([droppedPin.lng, droppedPin.lat]);
+    }
+  }, [droppedPin]);
 
   useEffect(() => {
     const map = mapRef.current;

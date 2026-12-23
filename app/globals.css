@@ -65,7 +65,7 @@ body {
 /* Soften MapLibre attribution for the editorial theme */
 .maplibregl-ctrl-bottom-right {
   display: flex !important;
-  flex-direction: column-reverse !important;
+  flex-direction: column !important;
   align-items: flex-end !important;
   gap: 8px !important;
   padding: 0 10px 10px 0 !important;
