@@ -57,3 +57,41 @@ export function clampRadius(value: unknown, fallback = 650): number {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(4000, Math.max(200, Math.round(n)));
 }
+
+export function normalizePlaceName(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s*\((?:milan|milano|italy)\)\s*$/g, "")
+    .replace(/,\s*(?:milan|milano|italy)\s*$/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function dedupePlaces<T extends { name: string; lat: number; lng: number; source: string }>(
+  places: T[]
+): T[] {
+  const rank = (s: string) => (s === "curated" ? 3 : s === "wikipedia" ? 2 : 1);
+  const kept: T[] = [];
+
+  for (const p of places) {
+    const norm = normalizePlaceName(p.name);
+    if (!norm) continue;
+
+    const dupIdx = kept.findIndex((existing) => {
+      const eNorm = normalizePlaceName(existing.name);
+      if (eNorm === norm) return true;
+      const dist = haversineMeters(existing.lat, existing.lng, p.lat, p.lng);
+      return dist < 45 && (eNorm.includes(norm) || norm.includes(eNorm));
+    });
+
+    if (dupIdx === -1) {
+      kept.push(p);
+    } else if (rank(p.source) > rank(kept[dupIdx].source)) {
+      kept[dupIdx] = p;
+    }
+  }
+
+  return kept;
+}

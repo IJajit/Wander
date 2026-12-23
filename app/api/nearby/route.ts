@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clampRadius, haversineMeters, isValidLatLng } from "@/lib/geo";
+import { clampRadius, dedupePlaces, haversineMeters, isValidLatLng } from "@/lib/geo";
 import { classifyWikiTitle, fetchNearbyCombined } from "@/lib/openData";
 import type { Place } from "@/lib/types";
 
@@ -44,14 +44,8 @@ export async function GET(req: NextRequest) {
 
   // Merge OSM + classified Wikipedia places cleanly
   const seen = new Set(osmPlaces.map((p) => p.name.toLowerCase()));
-  const merged: Place[] = [...osmPlaces];
-  for (const w of wikiCards) {
-    const k = w.name.toLowerCase();
-    if (seen.has(k)) continue;
-    if (category !== "all" && w.category !== category) continue;
-    seen.add(k);
-    merged.push(w);
-  }
+  const filteredWiki = wikiCards.filter((w) => category === "all" || w.category === category);
+  const merged: Place[] = dedupePlaces([...osmPlaces, ...filteredWiki]);
 
   merged.sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
 

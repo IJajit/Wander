@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Layers, LocateFixed } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
-import { haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
+import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
   loadJournal,
   moveSavedPlace,
@@ -246,7 +246,7 @@ export default function HomePage() {
       });
     }
 
-    return merged.sort(
+    return dedupePlaces(merged).sort(
       (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
     );
   }, [
@@ -348,7 +348,7 @@ export default function HomePage() {
         layers={layers}
         onSelectPlace={(p) => {
           setSelectedPlace(p);
-          flyTo(p.lat, p.lng, 15.6);
+          flyTo(p.lat, p.lng);
         }}
         onViewportChange={setViewport}
         onMapClickCoord={handleMapClickCoord}
@@ -491,7 +491,7 @@ export default function HomePage() {
           onClose={() => setPanelOpen(false)}
           onSelectPlace={(p) => {
             setSelectedPlace(p);
-            flyTo(p.lat, p.lng, 15.8);
+            flyTo(p.lat, p.lng);
           }}
         />
       )}
@@ -514,7 +514,7 @@ export default function HomePage() {
         onClose={() => setJournalOpen(false)}
         onSelectPlace={(p) => {
           setSelectedPlace(p);
-          flyTo(p.lat, p.lng, 15.6);
+          flyTo(p.lat, p.lng);
         }}
         onRemove={(id) => updateJournal(removeSavedPlace(journal, id))}
         onMove={(idx, dir) => updateJournal(moveSavedPlace(journal, idx, dir))}

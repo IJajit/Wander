@@ -7,6 +7,7 @@ import {
   Clock,
   ExternalLink,
   MapPin,
+  Eye,
   Navigation,
   Send,
   Sparkles,
@@ -134,6 +135,7 @@ export function PlaceDrawer({
   const displayTitle = isDroppedPin && wikiExtra?.title ? wikiExtra.title : place.name;
   const heroImage = place.imageUrl ?? wikiExtra?.thumbnail;
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
+  const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=,`;
 
   const displayHistory =
     isPlaceholderHistory(place.history) && wikiExtra?.extract
@@ -227,18 +229,30 @@ export function PlaceDrawer({
           {place.neighborhood}
         </p>
 
-        {/* Clickable Location -> Google Maps directions */}
-        <a
-          href={mapsUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#B85032] hover:underline"
-          title="Open walking directions in Google Maps"
-        >
-          <MapPin className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{locationLabel}</span>
-          <Navigation className="h-3 w-3 shrink-0" />
-        </a>
+        {/* Clickable Location -> Google Maps directions + Street View */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#B85032] hover:underline"
+            title="Open walking directions in Google Maps"
+          >
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{locationLabel}</span>
+            <Navigation className="h-3 w-3 shrink-0" />
+          </a>
+          <a
+            href={streetViewUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E7E0D6] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#1F1C18] transition hover:border-[#B85032] hover:text-[#B85032]"
+            title="Open Google Street View at this exact spot"
+          >
+            <Eye className="h-3 w-3" />
+            Street View
+          </a>
+        </div>
 
         {/* Best time / Hours */}
         {(place.hours || place.bestTime) && (

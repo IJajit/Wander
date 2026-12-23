@@ -250,7 +250,7 @@ export function MapCanvas({
     if (!map || !flyToRequest) return;
     map.flyTo({
       center: [flyToRequest.lng, flyToRequest.lat],
-      zoom: flyToRequest.zoom ?? Math.max(map.getZoom(), 15),
+      zoom: flyToRequest.zoom ?? map.getZoom(),
       essential: true,
       duration: 850,
     });
