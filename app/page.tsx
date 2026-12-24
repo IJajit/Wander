@@ -80,6 +80,7 @@ export default function HomePage() {
   const [itinerary, setItinerary] = useState<SavedItinerary | null>(null);
   const [itinerarySaved, setItinerarySaved] = useState(false);
   const [itinerarySeed, setItinerarySeed] = useState(0);
+  const [includeFood, setIncludeFood] = useState(true);
   const [journal, setJournal] = useState<SavedEntry[]>([]);
   const [flyToRequest, setFlyToRequest] = useState<{
     lat: number;
@@ -101,7 +102,7 @@ export default function HomePage() {
   useEffect(() => {
     setJournal(loadJournal());
     const savedIt = loadSavedItinerary();
-    if (savedIt) { setItinerary(savedIt); setItinerarySaved(true); }
+    if (savedIt) { setItinerary(savedIt); setItinerarySaved(true); setIncludeFood(savedIt.includeFood !== false); }
   }, []);
 
   // Pre-warm all 6 Milan zones once on load (100% free Wikipedia + OSM, stored monotonically so pins never vanish)
@@ -333,7 +334,7 @@ export default function HomePage() {
     if (!itinerary) {
       const excluded = new Set(journal.map((e) => e.place.id));
       const start = droppedPin ?? userLocation ?? viewport;
-      const fresh = generateItinerary(allPoolForItinerary, excluded, start, 0);
+      const fresh = generateItinerary(allPoolForItinerary, excluded, start, 0, new Date(), includeFood);
       setItinerary(fresh);
       setItinerarySaved(false);
     }
@@ -345,11 +346,20 @@ export default function HomePage() {
     setItinerarySeed(nextSeed);
     const excluded = new Set(journal.map((e) => e.place.id));
     const start = droppedPin ?? userLocation ?? viewport;
-    const fresh = generateItinerary(allPoolForItinerary, excluded, start, nextSeed);
+    const fresh = generateItinerary(allPoolForItinerary, excluded, start, nextSeed, new Date(), includeFood);
     setItinerary(fresh);
     setItinerarySaved(false);
   }
 
+  function handleToggleFood() {
+    const next = !includeFood;
+    setIncludeFood(next);
+    const excluded = new Set(journal.map((e) => e.place.id));
+    const start = droppedPin ?? userLocation ?? viewport;
+    const fresh = generateItinerary(allPoolForItinerary, excluded, start, itinerarySeed, new Date(), next);
+    setItinerary(fresh);
+    setItinerarySaved(false);
+  }
   function handleSaveItinerary() {
     if (!itinerary) return;
     saveItinerary(itinerary);
@@ -711,8 +721,10 @@ export default function HomePage() {
         open={itineraryOpen}
         itinerary={itinerary}
         isSaved={itinerarySaved}
+        includeFood={includeFood}
         userLocation={userLocation}
         onClose={() => setItineraryOpen(false)}
+        onToggleFood={handleToggleFood}
         onShuffle={handleShuffleItinerary}
         onSave={handleSaveItinerary}
         onClearSaved={handleClearSavedItinerary}

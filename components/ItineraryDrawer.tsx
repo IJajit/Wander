@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Sunset,
   Trash2,
+  UtensilsCrossed,
   X,
 } from "lucide-react";
 import type { SavedItinerary } from "@/lib/itinerary";
@@ -17,8 +18,10 @@ interface ItineraryDrawerProps {
   open: boolean;
   itinerary: SavedItinerary | null;
   isSaved: boolean;
+  includeFood: boolean;
   userLocation: { lat: number; lng: number } | null;
   onClose: () => void;
+  onToggleFood: () => void;
   onShuffle: () => void;
   onSave: () => void;
   onClearSaved: () => void;
@@ -44,8 +47,10 @@ export function ItineraryDrawer({
   open,
   itinerary,
   isSaved,
+  includeFood,
   userLocation,
   onClose,
+  onToggleFood,
   onShuffle,
   onSave,
   onClearSaved,
@@ -56,7 +61,7 @@ export function ItineraryDrawer({
   return (
     <aside
       aria-label="Your day itinerary"
-      className="fixed bottom-0 left-0 right-0 z-40 flex max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-[#E7E0D6] bg-[#FAF7F2] shadow-[0_-12px_40px_rgba(31,28,24,0.2)] md:bottom-5 md:left-auto md:right-4 md:top-[116px] md:max-h-none md:w-[370px] md:rounded-3xl"
+      className="fixed bottom-0 left-0 right-0 z-40 flex max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-[#E7E0D6] bg-[#FAF7F2] shadow-[0_-12px_40px_rgba(31,28,24,0.2)] md:bottom-5 md:left-auto md:right-4 md:top-[116px] md:max-h-none md:w-[375px] md:rounded-3xl"
     >
       {/* Mobile drag bar */}
       <div className="flex justify-center pt-2.5 md:hidden">
@@ -87,8 +92,21 @@ export function ItineraryDrawer({
           </button>
         </div>
 
-        {/* Action row: Shuffle + Save */}
-        <div className="mt-3 flex items-center gap-2">
+        {/* Food toggle + Shuffle + Save */}
+        <div className="mt-3 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleFood}
+            className={`flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              includeFood
+                ? "border-[#2F6F4E] bg-[#2F6F4E] text-white"
+                : "border-[#E7E0D6] bg-white text-[#6B645B] hover:border-[#2F6F4E]"
+            }`}
+            title={includeFood ? "Hide food stops" : "Include food stops"}
+          >
+            <UtensilsCrossed className="h-3.5 w-3.5" />
+            {includeFood ? "Food" : "No food"}
+          </button>
           <button
             type="button"
             onClick={onShuffle}
@@ -177,13 +195,10 @@ export function ItineraryDrawer({
                     >
                       {stop.place.name}
                     </button>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-[#6B645B]">
-                      {stop.place.shortBrief}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="truncate text-[11px] text-[#9C9489]">
-                        {stop.place.neighborhood}
-                      </span>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <p className="min-w-0 flex-1 truncate text-xs text-[#6B645B]">
+                        {stop.place.shortBrief}
+                      </p>
                       <a
                         href={dirUrl}
                         target="_blank"
