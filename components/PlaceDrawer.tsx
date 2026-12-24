@@ -108,6 +108,7 @@ export function PlaceDrawer({
 
   useEffect(() => {
     if (!place) return;
+    if (place.id.startsWith("story-spot-")) return;
     if (!place.wikiTitle && place.source === "curated") return;
 
     const controller = new AbortController();

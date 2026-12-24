@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Compass, Layers, LocateFixed, Route } from "lucide-react";
+import { BookOpen, Compass, Layers, LocateFixed, Route, Sparkles } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -473,6 +473,47 @@ export default function HomePage() {
     }
   }
 
+
+  async function handleTellMeAStory() {
+    if (!droppedPin) return;
+    setPanelOpen(false);
+    setItineraryOpen(false);
+    const pinId = `story-spot-${droppedPin.lat.toFixed(4)}-${droppedPin.lng.toFixed(4)}`;
+    setSelectedPlace({
+      id: pinId,
+      name: nearestNeighborhood !== "Nearby" ? `Story of ${nearestNeighborhood}` : "Story of this spot",
+      category: "history",
+      neighborhood: nearestNeighborhood,
+      lat: droppedPin.lat,
+      lng: droppedPin.lng,
+      shortBrief: "A story written for this exact corner.",
+      history: "Listening to this corner’s history…",
+      culturalNote: "",
+      source: "osm",
+    });
+
+    try {
+      const res = await fetch(
+        `/api/story?mode=spot&lat=${droppedPin.lat.toFixed(5)}&lng=${droppedPin.lng.toFixed(5)}&area=${encodeURIComponent(nearestNeighborhood)}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.story) {
+        setSelectedPlace((prev) =>
+          prev && prev.id === pinId
+            ? {
+                ...prev,
+                name: data.title ? data.title : prev.name,
+                neighborhood: data.area ? data.area : prev.neighborhood,
+                history: data.story,
+              }
+            : prev
+        );
+      }
+    } catch {
+      // Keep calm placeholder
+    }
+  }
   function handleSaveNote(place: Place, note: string) {
     updateJournal(upsertSavedPlace(journal, place, note));
   }
@@ -621,21 +662,33 @@ export default function HomePage() {
 
       {/* Bottom-left mobile pin popups + Location button */}
       <div className="fixed bottom-5 left-4 z-30 flex flex-col items-start gap-2">
-        {mobilePinMenu && droppedPin && (
-          <div className="flex flex-col items-start gap-1.5 md:hidden">
-
+        {droppedPin && (
+          <div className="flex flex-col items-start gap-1.5">
             <button
               type="button"
               onClick={() => {
-                setSelectedPlace(null);
-                setPanelOpen(true);
                 setMobilePinMenu(null);
+                void handleTellMeAStory();
               }}
-              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032]"
+              className="flex items-center gap-1.5 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] shadow-[0_8px_22px_rgba(31,28,24,0.22)] backdrop-blur transition hover:border-[#B85032] hover:bg-[#B85032]"
             >
-              <Compass className="h-3.5 w-3.5 text-[#B85032]" />
-              Nearby
+              <Sparkles className="h-3.5 w-3.5" />
+              Tell me a story
             </button>
+            {mobilePinMenu && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlace(null);
+                  setPanelOpen(true);
+                  setMobilePinMenu(null);
+                }}
+                className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032] md:hidden"
+              >
+                <Compass className="h-3.5 w-3.5 text-[#B85032]" />
+                Nearby
+              </button>
+            )}
           </div>
         )}
 
