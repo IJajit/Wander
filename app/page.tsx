@@ -94,6 +94,42 @@ export default function HomePage() {
     setJournal(loadJournal());
   }, []);
 
+  // Pre-warm Milan neighborhoods once on load so dots appear everywhere immediately without waiting to pan
+  useEffect(() => {
+    const quadrants = [
+      { lat: 45.4642, lng: 9.1900 }, // Centro Storico
+      { lat: 45.4790, lng: 9.1880 }, // Brera & Isola
+      { lat: 45.4525, lng: 9.1740 }, // Navigli & Porta Ticinese
+      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia & Porta Romana
+    ];
+    let cancelled = false;
+    Promise.all(
+      quadrants.map((q) =>
+        fetch(`/api/nearby?lat=${q.lat}&lng=${q.lng}&radius=1600&category=all`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      let changed = false;
+      for (const data of results) {
+        const list: Place[] = Array.isArray(data?.osmPlaces) ? data.osmPlaces : [];
+        for (const item of list) {
+          if (!allKnownLiveRef.current.has(item.id)) {
+            allKnownLiveRef.current.set(item.id, item);
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const updateJournal = useCallback((next: SavedEntry[]) => {
     setJournal(next);
     saveJournal(next);
@@ -486,7 +522,7 @@ export default function HomePage() {
       </div>
 
       {/* Map Labels / Layers toggle cleanly above bottom-right zoom + attribution */}
-      <div className="fixed bottom-[122px] right-2.5 z-30 flex flex-col items-end gap-2">
+      <div className="fixed bottom-[114px] right-2.5 z-30 flex flex-col items-end gap-2">
         {layersOpen && (
           <div className="w-52 rounded-2xl border border-[#E7E0D6] bg-white/95 p-3 shadow-[0_12px_32px_rgba(31,28,24,0.16)] backdrop-blur">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
