@@ -8,6 +8,7 @@ import {
   ExternalLink,
   MapPin,
   Navigation,
+  Search,
   Send,
   Sparkles,
   X,
@@ -139,6 +140,7 @@ export function PlaceDrawer({
   const displayTitle = isDroppedPin ? (wikiExtra?.title ?? (loadingWiki ? "Locating this spot…" : (wikiExtra?.address ?? place.neighborhood))) : place.name;
   const heroImage = place.imageUrl ?? wikiExtra?.thumbnail;
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
+  const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${displayTitle} Milan`)}`;
 
   const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(wikiExtra?.extract) || loadingWiki;
   const displayHistory =
@@ -255,6 +257,28 @@ export function PlaceDrawer({
             <span>{place.hours ?? `Best time: ${place.bestTime}`}</span>
           </div>
         )}
+
+        {/* Quick Search button */}
+        <a
+          href={searchUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white px-3 py-1 text-xs font-medium text-[#1F1C18] transition hover:border-[#B85032] hover:text-[#B85032]"
+        >
+          <Search className="h-3.5 w-3.5" />
+          Search
+        </a>
+
+        {/* Quick Search button */}
+        <a
+          href={searchUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white px-3 py-1 text-xs font-medium text-[#1F1C18] transition hover:border-[#B85032] hover:text-[#B85032]"
+        >
+          <Search className="h-3.5 w-3.5" />
+          Search
+        </a>
       </div>
 
       {/* Scrollable Body with thin elegant scrollbar */}
