@@ -206,7 +206,12 @@ export default function HomePage() {
 
     const cached = liveCacheRef.current.get(cacheKey);
     if (cached) {
-      setLivePlaces(cached);
+      for (const item of cached) {
+        if (!allKnownLiveRef.current.has(item.id)) {
+          allKnownLiveRef.current.set(item.id, item);
+        }
+      }
+      setLivePlaces(Array.from(allKnownLiveRef.current.values()));
       setLoadingLive(false);
       return;
     }
