@@ -277,7 +277,7 @@ export default function HomePage() {
       seen.add(key);
       merged.push({
         ...p,
-        category: p.category,
+        category: p.category === "aperitivo" ? "food" : p.category,
         neighborhood:
           p.neighborhood && p.neighborhood !== "Nearby"
             ? p.neighborhood
@@ -448,6 +448,15 @@ export default function HomePage() {
               Clear pin ×
             </button>
           )}
+                    {activeCategory !== "all" && (
+            <button
+              type="button"
+              onClick={() => setActiveCategory("all")}
+              className="shrink-0 rounded-full border border-[#B85032] bg-[#FBECE7] px-3 py-1.5 text-[11px] font-medium text-[#B85032] shadow-sm"
+            >
+              Clear filter ×
+            </button>
+          )}
           {ALL_CATEGORIES.map((cat) => {
             const active = activeCategory === cat;
             const label = cat === "all" ? "All" : CATEGORY_META[cat].label;
@@ -466,15 +475,7 @@ export default function HomePage() {
               </button>
             );
           })}
-          {activeCategory !== "all" && (
-            <button
-              type="button"
-              onClick={() => setActiveCategory("all")}
-              className="shrink-0 rounded-full border border-[#B85032] bg-[#FBECE7] px-3 py-1.5 text-[11px] font-medium text-[#B85032] shadow-sm"
-            >
-              Clear filter ×
-            </button>
-          )}
+
 
         </div>
       </header>
