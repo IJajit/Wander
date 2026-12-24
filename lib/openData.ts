@@ -37,6 +37,8 @@ const BAD_WIKI_PATTERNS = [
   "starbucks",
   "policlinico",
   "noli me tangere",
+  "piazza fontana bombing",
+  "basilica vetus",
 ];
 
 function isValidWikiPlace(title: string): boolean {

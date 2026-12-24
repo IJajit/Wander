@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clampRadius, dedupePlaces, haversineMeters, isValidLatLng } from "@/lib/geo";
+import { fetchGooglePlacesNearby } from "@/lib/googlePlaces";
 import { classifyWikiTitle, fetchNearbyCombined } from "@/lib/openData";
 import type { Place } from "@/lib/types";
 
@@ -17,6 +18,29 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // 1. Prefer Google Places API (New) when GOOGLE_PLACES_API_KEY is configured and within the free-tier daily cap
+  const googlePlaces = await fetchGooglePlacesNearby(lat, lng, radius, category);
+  if (googlePlaces && googlePlaces.length > 0) {
+    const merged = dedupePlaces(googlePlaces).sort(
+      (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
+    );
+    return NextResponse.json(
+      {
+        center: { lat, lng },
+        radius,
+        source: "google-places",
+        osmPlaces: merged,
+        wikiPlaces: [],
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+        },
+      }
+    );
+  }
+
+  // 2. Free fallback: OpenStreetMap Nominatim + Wikipedia GeoSearch
   const { osmPlaces, wikiPlaces } = await fetchNearbyCombined(
     lat,
     lng,
@@ -35,24 +59,25 @@ export async function GET(req: NextRequest) {
       lng: w.lon,
       shortBrief: "Historic & cultural landmark",
       history: "Fetching live Wikipedia context for this landmark…",
-      culturalNote: "Discovered live via Wikipedia GeoSearch inside your current view.",
+      culturalNote: "",
       source: "wikipedia",
       wikiTitle: w.title,
       distanceMeters: haversineMeters(lat, lng, w.lat, w.lon),
     };
   });
 
-  // Merge OSM + classified Wikipedia places cleanly
-  const seen = new Set(osmPlaces.map((p) => p.name.toLowerCase()));
-  const filteredWiki = wikiCards.filter((w) => category === "all" || w.category === category);
-  const merged: Place[] = dedupePlaces([...osmPlaces, ...filteredWiki]);
-
-  merged.sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
+  const filteredWiki = wikiCards.filter(
+    (w) => category === "all" || w.category === category
+  );
+  const merged: Place[] = dedupePlaces([...osmPlaces, ...filteredWiki]).sort(
+    (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
+  );
 
   return NextResponse.json(
     {
       center: { lat, lng },
       radius,
+      source: "open-data",
       osmPlaces: merged,
       wikiPlaces,
     },
