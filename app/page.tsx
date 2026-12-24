@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Compass, Layers, LocateFixed, MapPin, Route } from "lucide-react";
+import { BookOpen, Compass, Layers, LocateFixed, Route } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -448,8 +448,8 @@ export default function HomePage() {
     }
 
     setMobilePinMenu(null);
+    setSelectedPlace(null);
     setPanelOpen(true);
-    setSelectedPlace(pinPlace);
   }
 
   function handleToggleSave(place: Place) {
@@ -610,18 +610,7 @@ export default function HomePage() {
       <div className="fixed bottom-5 left-4 z-30 flex flex-col items-start gap-2">
         {mobilePinMenu && droppedPin && (
           <div className="flex flex-col items-start gap-1.5 md:hidden">
-            <button
-              type="button"
-              onClick={() => {
-                setPanelOpen(false);
-                setSelectedPlace(mobilePinMenu);
-                setMobilePinMenu(null);
-              }}
-              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032]"
-            >
-              <MapPin className="h-3.5 w-3.5 text-[#B85032]" />
-              Where Am I
-            </button>
+
             <button
               type="button"
               onClick={() => {
