@@ -140,6 +140,7 @@ export function PlaceDrawer({
   const heroImage = place.imageUrl ?? wikiExtra?.thumbnail;
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
 
+  const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(wikiExtra?.extract) || loadingWiki;
   const displayHistory =
     isPlaceholderHistory(place.history) && wikiExtra?.extract
       ? wikiExtra.extract
@@ -266,7 +267,8 @@ export function PlaceDrawer({
           />
         )}
 
-        {/* Story & History */}
+        {/* Story & History (only shown when real info exists) */}
+        {hasRealHistory && (
         <section className="rounded-2xl border border-[#E7E0D6] bg-white p-4">
           <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
             Story & History
@@ -286,6 +288,7 @@ export function PlaceDrawer({
             </a>
           )}
         </section>
+        )}
 
         {/* Local Tip */}
         {!isGenericLocalTip(place.culturalNote) && (
@@ -312,7 +315,8 @@ export function PlaceDrawer({
           </a>
         )}
 
-        {/* Ask the Guide */}
+        {/* Explore (only shown when real info exists) */}
+        {hasRealHistory && (
         <section className="rounded-2xl border border-[#E7E0D6] bg-white p-3.5">
           <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
             <Sparkles className="h-3.5 w-3.5 text-[#B85032]" />
@@ -344,6 +348,7 @@ export function PlaceDrawer({
             </div>
           )}
         </section>
+        )}
 
         {/* Personal Field Note */}
         <section className="rounded-2xl border border-[#E7E0D6] bg-white p-3.5">

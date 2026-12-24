@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
           const data = await rev.json();
           const addr = data?.address ?? {};
           exactAddress =
-            [addr.road, addr.house_number].filter(Boolean).join(" ") || null;
+            addr.road ? [addr.road, addr.house_number && !addr.house_number.includes("_") ? addr.house_number : null].filter(Boolean).join(" ") : null;
           exactArea =
             addr.quarter ??
             addr.neighbourhood ??

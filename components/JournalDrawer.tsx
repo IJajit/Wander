@@ -109,7 +109,7 @@ export function JournalDrawer({
         {/* Export to Notes bar */}
         <div className="border-b border-[#E7E0D6] bg-[#F4EEE4] px-5 py-3">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B645B]">
-            Export to Notes (Apple Notes, Notion, Keep, Obsidian)
+            Export to Notes
           </p>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -155,8 +155,7 @@ export function JournalDrawer({
                 Your Milan notebook is empty
               </p>
               <p className="mt-1 text-xs text-[#6B645B]">
-                Tap any pin on the map — or hit Wander — to save restaurants,
-                history stops, and personal notes.
+                Tap any pin on the map to save restaurants, history stops, and personal notes.
               </p>
             </div>
           ) : (
