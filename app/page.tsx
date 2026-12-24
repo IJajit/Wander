@@ -115,6 +115,12 @@ export default function HomePage() {
       { lat: 45.4730, lng: 9.2080 }, // Porta Venezia
       { lat: 45.4500, lng: 9.2050 }, // Porta Romana
       { lat: 45.4720, lng: 9.1680 }, // Sempione & Pagano
+      { lat: 45.4781, lng: 9.1240 }, // San Siro / QT8 (West A50)
+      { lat: 45.5180, lng: 9.2150 }, // Bicocca / Parco Nord (North A4)
+      { lat: 45.4950, lng: 9.2450 }, // Lambrate / Parco Lambro (East A51)
+      { lat: 45.4250, lng: 9.2200 }, // Chiaravalle / Corvetto (SE A51)
+      { lat: 45.4465, lng: 9.1460 }, // Barona / San Cristoforo (SW A50)
+      { lat: 45.4660, lng: 9.2250 }, // Porta Vittoria / Città Studi
     ];
     let cancelled = false;
     Promise.all(

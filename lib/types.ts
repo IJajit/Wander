@@ -74,7 +74,7 @@ export const CATEGORY_META: Record<
   { label: string; color: string; bg: string }
 > = {
   history: { label: "History", color: "#B85032", bg: "#FBECE7" },
-  food: { label: "Local Food", color: "#2F6F4E", bg: "#E7F3EC" },
+  food: { label: "Local Food", color: "#D97706", bg: "#FEF3C7" },
   art: { label: "Art & Design", color: "#2C5282", bg: "#E7EFF7" },
   museums: { label: "Museums", color: "#5B4B8A", bg: "#EFEBF7" },
   parks: { label: "Parks & Gardens", color: "#3D7A4F", bg: "#E8F4EC" },

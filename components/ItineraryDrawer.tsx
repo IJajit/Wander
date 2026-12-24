@@ -99,8 +99,8 @@ export function ItineraryDrawer({
             onClick={onToggleFood}
             className={`flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
               includeFood
-                ? "border-[#2F6F4E] bg-[#2F6F4E] text-white"
-                : "border-[#E7E0D6] bg-white text-[#6B645B] hover:border-[#2F6F4E]"
+                ? "border-[#D97706] bg-[#D97706] text-white"
+                : "border-[#E7E0D6] bg-white text-[#6B645B] hover:border-[#D97706]"
             }`}
             title={includeFood ? "Hide food stops" : "Include food stops"}
           >
