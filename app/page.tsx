@@ -77,6 +77,7 @@ export default function HomePage() {
   const [loadingLive, setLoadingLive] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [itineraryOpen, setItineraryOpen] = useState(false);
+  const [itineraryActiveOnMap, setItineraryActiveOnMap] = useState(false);
   const [itinerary, setItinerary] = useState<SavedItinerary | null>(null);
   const [itinerarySaved, setItinerarySaved] = useState(false);
   const [itinerarySeed, setItinerarySeed] = useState(0);
@@ -338,6 +339,7 @@ export default function HomePage() {
       setItinerary(fresh);
       setItinerarySaved(false);
     }
+    setItineraryActiveOnMap(true);
     setItineraryOpen((open) => !open);
   }
 
@@ -348,6 +350,7 @@ export default function HomePage() {
     const start = droppedPin ?? userLocation ?? viewport;
     const fresh = generateItinerary(allPoolForItinerary, excluded, start, nextSeed, new Date(), includeFood);
     setItinerary(fresh);
+    setItineraryActiveOnMap(true);
     setItinerarySaved(false);
   }
 
@@ -358,6 +361,7 @@ export default function HomePage() {
     const start = droppedPin ?? userLocation ?? viewport;
     const fresh = generateItinerary(allPoolForItinerary, excluded, start, itinerarySeed, new Date(), next);
     setItinerary(fresh);
+    setItineraryActiveOnMap(true);
     setItinerarySaved(false);
   }
   function handleSaveItinerary() {
@@ -373,16 +377,17 @@ export default function HomePage() {
 
   const routeStops = useMemo(
     () =>
-      itineraryOpen && itinerary
+      itineraryActiveOnMap && itinerary
         ? itinerary.stops.map((s) => ({
             order: s.order,
+            id: s.place.id,
             lat: s.place.lat,
             lng: s.place.lng,
             color: CATEGORY_META[s.place.category].color,
             name: s.place.name,
           }))
         : [],
-    [itineraryOpen, itinerary]
+    [itineraryActiveOnMap, itinerary]
   );
   function handleCategoryClick(cat: "all" | PlaceCategory) {
     setActiveCategory(cat);
@@ -476,7 +481,7 @@ export default function HomePage() {
         center={viewport}
         userLocation={userLocation}
         droppedPin={droppedPin}
-        places={visiblePlaces}
+        places={itineraryActiveOnMap && itinerary ? itinerary.stops.map((s) => s.place) : visiblePlaces}
         wanderPlaces={[]}
         selectedPlaceId={selectedPlace?.id ?? null}
         layers={layers}
@@ -547,6 +552,18 @@ export default function HomePage() {
               className="shrink-0 rounded-full border border-[#B85032] bg-[#FBECE7] px-3 py-1.5 text-[11px] font-medium text-[#B85032] shadow-sm"
             >
               Clear filter ×
+            </button>
+          )}
+                    {itineraryActiveOnMap && (
+            <button
+              type="button"
+              onClick={() => {
+                setItineraryActiveOnMap(false);
+                setItineraryOpen(false);
+              }}
+              className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
+            >
+              Clear Itinerary ×
             </button>
           )}
           {ALL_CATEGORIES.map((cat) => {
@@ -692,7 +709,7 @@ export default function HomePage() {
         <WanderPanel
           title={panelTitle}
           subtitle={panelSubtitle}
-          places={visiblePlaces}
+          places={itineraryActiveOnMap && itinerary ? itinerary.stops.map((s) => s.place) : visiblePlaces}
           loading={loadingLive && visiblePlaces.length === 0}
           hideCategoryBadge={activeCategory !== "all"}
           onClose={() => setPanelOpen(false)}
