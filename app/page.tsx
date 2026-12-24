@@ -214,16 +214,29 @@ export default function HomePage() {
       ? Math.min(900, viewport.radiusMeters)
       : viewport.radiusMeters;
 
-  // Live open-data fetch runs ONLY when the user explicitly opens "Nearby" around a dropped pin outside curated Milan
+  // Live open-data fetch merges into allKnownLiveRef monotonically — NEVER overwrites existing map pins
   useEffect(() => {
     if (!droppedPin || !panelOpen) return;
     const latKey = droppedPin.lat.toFixed(3);
     const lngKey = droppedPin.lng.toFixed(3);
     const cacheKey = `${activeCategory}:${latKey}:${lngKey}`;
 
+    const mergeIntoKnown = (items: Place[]) => {
+      let changed = false;
+      for (const item of items) {
+        if (!allKnownLiveRef.current.has(item.id)) {
+          allKnownLiveRef.current.set(item.id, item);
+          changed = true;
+        }
+      }
+      if (changed) {
+        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
+      }
+    };
+
     const cached = liveCacheRef.current.get(cacheKey);
     if (cached) {
-      setLivePlaces(cached);
+      mergeIntoKnown(cached);
       setLoadingLive(false);
       return;
     }
@@ -239,7 +252,7 @@ export default function HomePage() {
         if (!data) return;
         const list: Place[] = Array.isArray(data.osmPlaces) ? data.osmPlaces : [];
         liveCacheRef.current.set(cacheKey, list);
-        setLivePlaces(list);
+        mergeIntoKnown(list);
       })
       .catch(() => {})
       .finally(() => setLoadingLive(false));
