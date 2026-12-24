@@ -280,7 +280,7 @@ export function MapCanvas({
       el.style.width = "16px";
       el.style.height = "16px";
       el.style.borderRadius = "9999px";
-      el.style.backgroundColor = "#2C5282";
+      el.style.backgroundColor = "#EAB308";
       el.style.border = "3px solid #FFFFFF";
       userMarkerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([userLocation.lng, userLocation.lat])
@@ -334,101 +334,61 @@ export function MapCanvas({
     markersRef.current = [];
 
     const allPins = [...places, ...wanderPlaces];
-    // Prioritize selected pin first, then curated, then closest
-    const sorted = [...allPins].sort((a, b) => {
-      if (a.id === selectedPlaceId) return -1;
-      if (b.id === selectedPlaceId) return 1;
-      if (a.source === "curated" && b.source !== "curated") return -1;
-      if (b.source === "curated" && a.source !== "curated") return 1;
-      return (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0);
-    });
 
-    // Screen-space boxes to prevent overlapping pill labels
-    const placedBoxes: Array<{ left: number; right: number; top: number; bottom: number }> = [];
-
-    for (const place of sorted) {
+    for (const place of allPins) {
       const meta = CATEGORY_META[place.category];
       const isSelected = place.id === selectedPlaceId;
-      const isWander = place.source === "wander";
-      const wantsPill = showLabels || isSelected || isWander;
-
-      let expandPill = false;
-      if (wantsPill) {
-        const pt = map.project([place.lng, place.lat]);
-        const estWidth = Math.min(168, Math.max(76, place.name.length * 6.8 + 26));
-        const box = {
-          left: pt.x - estWidth / 2 - 4,
-          right: pt.x + estWidth / 2 + 4,
-          top: pt.y - 28,
-          bottom: pt.y + 4,
-        };
-        const overlaps =
-          !isSelected &&
-          placedBoxes.some(
-            (b) =>
-              box.left < b.right &&
-              box.right > b.left &&
-              box.top < b.bottom &&
-              box.bottom > b.top
-          );
-        if (!overlaps) {
-          expandPill = true;
-          placedBoxes.push(box);
-        }
-      }
 
       const el = document.createElement("button");
       el.type = "button";
       el.className = "wander-pin";
-      el.title = `${place.name} · ${meta.label}`;
       el.setAttribute("aria-label", `${place.name} (${meta.label})`);
+      el.style.position = "relative";
       el.style.display = "flex";
       el.style.alignItems = "center";
       el.style.justifyContent = "center";
       el.style.borderRadius = "9999px";
       el.style.color = "#FFFFFF";
-      el.style.zIndex = isSelected ? "12" : expandPill ? "8" : "4";
+      el.style.zIndex = isSelected ? "18" : "4";
 
-      if (expandPill) {
+      if (isSelected) {
         el.style.gap = "5px";
-        el.style.padding = isSelected ? "6px 11px" : "4px 9px";
-        el.style.border = isSelected
-          ? "2px solid #FFFFFF"
-          : isWander
-          ? "2px dashed #FFE08A"
-          : "1.5px solid #FFFFFF";
-        el.style.backgroundColor = isSelected ? "#1F1C18" : meta.color;
+        el.style.padding = "5px 11px";
+        el.style.border = "2px solid #FFFFFF";
+        el.style.backgroundColor = "#1F1C18";
         el.style.fontSize = "11px";
         el.style.fontWeight = "600";
         el.style.letterSpacing = "0.01em";
-        el.style.boxShadow = isSelected
-          ? "0 8px 22px rgba(31,28,24,0.34)"
-          : "0 3px 10px rgba(31,28,24,0.22)";
+        el.style.boxShadow = "0 8px 22px rgba(31,28,24,0.34)";
         el.style.whiteSpace = "nowrap";
-        el.style.maxWidth = "175px";
-        el.style.overflow = "hidden";
+        el.style.maxWidth = "190px";
 
         const dot = document.createElement("span");
         dot.style.width = "6px";
         dot.style.height = "6px";
         dot.style.borderRadius = "9999px";
         dot.style.flexShrink = "0";
-        dot.style.backgroundColor = isWander ? "#FFE08A" : "rgba(255,255,255,0.9)";
+        dot.style.backgroundColor = meta.color;
 
         const label = document.createElement("span");
         label.textContent =
-          place.name.length > 22 ? place.name.slice(0, 21) + "…" : place.name;
+          place.name.length > 26 ? place.name.slice(0, 25) + "…" : place.name;
         label.style.overflow = "hidden";
         label.style.textOverflow = "ellipsis";
 
         el.appendChild(dot);
         el.appendChild(label);
       } else {
-        el.style.width = "14px";
-        el.style.height = "14px";
+        el.style.width = "13px";
+        el.style.height = "13px";
         el.style.border = "2px solid #FFFFFF";
         el.style.backgroundColor = meta.color;
-        el.style.boxShadow = "0 2px 6px rgba(31,28,24,0.26)";
+        el.style.boxShadow = "0 2px 6px rgba(31,28,24,0.28)";
+
+        const tip = document.createElement("span");
+        tip.className = "wander-dot-label";
+        tip.textContent = place.name;
+        el.appendChild(tip);
       }
 
       el.addEventListener("click", (evt) => {
@@ -438,14 +398,13 @@ export function MapCanvas({
 
       const marker = new maplibregl.Marker({
         element: el,
-        anchor: expandPill ? "bottom" : "center",
+        anchor: isSelected ? "bottom" : "center",
       })
         .setLngLat([place.lng, place.lat])
         .addTo(map);
 
       markersRef.current.push(marker);
-    }
-  }, [places, wanderPlaces, selectedPlaceId, showLabels]);
+    }  }, [places, wanderPlaces, selectedPlaceId]);
 
   return (
     <div

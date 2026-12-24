@@ -102,7 +102,9 @@ export default function HomePage() {
       { lat: 45.4642, lng: 9.1900 }, // Centro Storico
       { lat: 45.4790, lng: 9.1880 }, // Brera & Isola
       { lat: 45.4525, lng: 9.1740 }, // Navigli & Porta Ticinese
-      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia & Porta Romana
+      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia
+      { lat: 45.4500, lng: 9.2050 }, // Porta Romana & Fondazione Prada
+      { lat: 45.4720, lng: 9.1680 }, // Sempione & Pagano
     ];
     let cancelled = false;
     Promise.all(
@@ -244,7 +246,7 @@ export default function HomePage() {
       } finally {
         setLoadingLive(false);
       }
-    }, 180);
+    }, 80);
 
     return () => {
       clearTimeout(timer);
