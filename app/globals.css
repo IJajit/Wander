@@ -64,7 +64,9 @@ body {
 
 /* Soften MapLibre attribution for the editorial theme */
 .maplibregl-control-container {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   z-index: 25;
 }
 

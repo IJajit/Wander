@@ -83,6 +83,7 @@ export default function HomePage() {
   } | null>(null);
   const seqRef = useRef(0);
   const liveCacheRef = useRef<Map<string, Place[]>>(new Map());
+  const allKnownLiveRef = useRef<Map<string, Place>>(new Map());
 
   const flyTo = useCallback((lat: number, lng: number, zoom?: number) => {
     seqRef.current += 1;
@@ -179,7 +180,10 @@ export default function HomePage() {
           ? data.osmPlaces
           : [];
         liveCacheRef.current.set(cacheKey, osmList);
-        setLivePlaces(osmList);
+        for (const item of osmList) {
+          if (!allKnownLiveRef.current.has(item.id)) allKnownLiveRef.current.set(item.id, item);
+        }
+        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
       } catch {
         // Ignore aborted requests during rapid pan/zoom
       } finally {
@@ -230,12 +234,14 @@ export default function HomePage() {
     const merged: Place[] = [...curatedFiltered];
 
     for (const p of livePlaces) {
+      const catMatch = activeCategory === "all" || p.category === activeCategory || (activeCategory === "food" && p.category === "aperitivo");
+      if (!catMatch) continue;
       const key = p.name.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
       merged.push({
         ...p,
-        category: activeCategory === "all" ? p.category : activeCategory,
+        category: p.category,
         neighborhood:
           p.neighborhood && p.neighborhood !== "Nearby"
             ? p.neighborhood

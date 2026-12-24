@@ -146,7 +146,7 @@ export function PlaceDrawer({
       : isPlaceholderHistory(place.history) && loadingWiki
       ? "Loading live historical context from Wikipedia…"
       : isPlaceholderHistory(place.history)
-      ? `${displayTitle} is mapped live via OpenStreetMap. Use Ask the Guide below to explore more about this spot.`
+      ? `${displayTitle} Use Explore below to explore more about this spot.`
       : place.history;
 
   const locationLabel = wikiExtra?.address ??
@@ -316,7 +316,7 @@ export function PlaceDrawer({
         <section className="rounded-2xl border border-[#E7E0D6] bg-white p-3.5">
           <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
             <Sparkles className="h-3.5 w-3.5 text-[#B85032]" />
-            Ask the Guide
+            Explore
           </div>
           <form onSubmit={handleAskGuide} className="flex gap-2">
             <input
