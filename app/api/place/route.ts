@@ -48,8 +48,17 @@ export async function GET(req: NextRequest) {
         if (rev.ok) {
           const data = await rev.json();
           const addr = data?.address ?? {};
-          exactAddress =
-            addr.road ? [addr.road, addr.house_number && !addr.house_number.includes("_") ? addr.house_number : null].filter(Boolean).join(" ") : null;
+          const street = addr.road ?? addr.pedestrian ?? addr.square ?? addr.path ?? null;
+          exactAddress = street
+            ? [
+                street,
+                addr.house_number && !addr.house_number.includes("_")
+                  ? addr.house_number
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" ")
+            : null;
           exactArea =
             addr.quarter ??
             addr.neighbourhood ??
@@ -62,7 +71,9 @@ export async function GET(req: NextRequest) {
             addr.amenity ||
             addr.building ||
             addr.historic ||
+            addr.tourism ||
             exactAddress ||
+            exactArea ||
             null;
         }
       } catch {

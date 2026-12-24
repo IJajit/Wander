@@ -704,4 +704,55 @@ export const CURATED_MILAN_PLACES: Place[] = [
     wikiTitle: "Museo Nazionale Scienza e Tecnologia Leonardo da Vinci",
     source: "curated",
   },
+  {
+    id: "palazzo-reale-milano",
+    name: "Palazzo Reale",
+    category: "museums",
+    neighborhood: "Centro Storico",
+    lat: 45.4629,
+    lng: 9.1909,
+    shortBrief: "Milan's former royal palace, now a landmark exhibition venue beside the Duomo.",
+    history:
+      "Home to Milan's rulers from the Middle Ages through the Habsburgs and Napoleon, Palazzo Reale hosts major international art retrospectives across its neoclassical halls.",
+    culturalNote:
+      "Check the ground-floor courtyard — even without a ticket it gives one of the calmest views back toward the Duomo spires.",
+    address: "Piazza del Duomo 12",
+    bestTime: "Weekday morning",
+    wikiTitle: "Royal Palace of Milan",
+    source: "curated",
+  },
+  {
+    id: "grande-museo-del-duomo",
+    name: "Grande Museo del Duomo",
+    category: "museums",
+    neighborhood: "Centro Storico",
+    lat: 45.4634,
+    lng: 9.192,
+    shortBrief: "Original medieval sculptures, stained glass, and wooden cathedral models.",
+    history:
+      "Housed inside the ground floor of Palazzo Reale, the museum tells the 600-year engineering story behind building the Duomo from Alpine Candoglia marble.",
+    culturalNote:
+      "Combined Duomo tickets often include entry here — worth 45 quiet minutes before heading onto the rooftops.",
+    address: "Piazza del Duomo 12",
+    bestTime: "Late morning",
+    wikiTitle: "Museo del Duomo di Milano",
+    source: "curated",
+  },
+  {
+    id: "museo-teatrale-alla-scala",
+    name: "Museo Teatrale alla Scala",
+    category: "museums",
+    neighborhood: "Centro Storico",
+    lat: 45.4673,
+    lng: 9.1893,
+    shortBrief: "Opera memorabilia, composers' manuscripts, and a look inside La Scala's red boxes.",
+    history:
+      "Opened in 1913 beside the world-famous 1778 opera house, the museum preserves Verdi and Puccini artifacts, historic costumes, and portraits of legendary conductors.",
+    culturalNote:
+      "If no rehearsal is underway, step into the gallery's third-tier box for a direct view of the chandeliered auditorium.",
+    address: "Largo Antonio Ghiringhelli 1",
+    bestTime: "Morning",
+    wikiTitle: "Museo Teatrale alla Scala",
+    source: "curated",
+  },
 ];
