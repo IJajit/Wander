@@ -195,8 +195,8 @@ export function ItineraryDrawer({
                     >
                       {stop.place.name}
                     </button>
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <p className="min-w-0 flex-1 truncate text-xs text-[#6B645B]">
+                    <div className="mt-1.5 flex items-end justify-between gap-2.5">
+                      <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#6B645B]">
                         {stop.place.shortBrief}
                       </p>
                       <a
