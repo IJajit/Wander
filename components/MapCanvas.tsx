@@ -23,6 +23,7 @@ interface MapCanvasProps {
   onMapClickCoord: (coord: { lat: number; lng: number }) => void;
   flyToRequest: { lat: number; lng: number; zoom?: number; seq: number } | null;
   resetNorthSeq?: number;
+  itineraryStops?: Array<{ order: number; lat: number; lng: number; color: string; name: string }>;
 }
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
@@ -155,12 +156,14 @@ export function MapCanvas({
   onMapClickCoord,
   flyToRequest,
   resetNorthSeq,
+  itineraryStops = [],
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const droppedMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const routeMarkersRef = useRef<maplibregl.Marker[]>([]);
   const [showLabels, setShowLabels] = useState(false);
 
   const onSelectRef = useRef(onSelectPlace);
@@ -404,6 +407,90 @@ export function MapCanvas({
 
       markersRef.current.push(marker);
     }  }, [places, wanderPlaces, selectedPlaceId]);
+
+  // Highlight active itinerary route line & numbered stops on the map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const updateRoute = () => {
+      const sourceId = "wander-itinerary-route";
+      const layerId = "wander-itinerary-route-line";
+
+      routeMarkersRef.current.forEach((m) => m.remove());
+      routeMarkersRef.current = [];
+
+      const coords = itineraryStops.map((s) => [s.lng, s.lat] as [number, number]);
+      const data: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features:
+          coords.length >= 2
+            ? [
+                {
+                  type: "Feature",
+                  properties: {},
+                  geometry: { type: "LineString", coordinates: coords },
+                },
+              ]
+            : [],
+      };
+
+      const existingSource = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
+      if (existingSource) {
+        existingSource.setData(data);
+      } else if (map.isStyleLoaded()) {
+        map.addSource(sourceId, { type: "geojson", data });
+        map.addLayer({
+          id: layerId,
+          type: "line",
+          source: sourceId,
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": "#1F1C18",
+            "line-width": 3,
+            "line-dasharray": [2, 2],
+            "line-opacity": 0.78,
+          },
+        });
+      }
+
+      for (const stop of itineraryStops) {
+        const el = document.createElement("div");
+        el.className = "wander-pin";
+        el.setAttribute("aria-label", `Stop ${stop.order}: ${stop.name}`);
+        el.style.width = "24px";
+        el.style.height = "24px";
+        el.style.borderRadius = "9999px";
+        el.style.backgroundColor = stop.color;
+        el.style.border = "2.5px solid #FFFFFF";
+        el.style.color = "#FFFFFF";
+        el.style.fontSize = "11px";
+        el.style.fontWeight = "700";
+        el.style.display = "flex";
+        el.style.alignItems = "center";
+        el.style.justifyContent = "center";
+        el.style.boxShadow = "0 4px 12px rgba(31,28,24,0.32)";
+        el.style.zIndex = "22";
+        el.textContent = String(stop.order);
+
+        const tip = document.createElement("span");
+        tip.className = "wander-dot-label";
+        tip.textContent = `${stop.order}. ${stop.name}`;
+        el.appendChild(tip);
+
+        const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([stop.lng, stop.lat])
+          .addTo(map);
+        routeMarkersRef.current.push(marker);
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      updateRoute();
+    } else {
+      map.once("load", updateRoute);
+    }
+  }, [itineraryStops]);
 
   return (
     <div

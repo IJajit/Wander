@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Compass, Layers, LocateFixed, MapPin } from "lucide-react";
+import { BookOpen, Compass, Layers, LocateFixed, MapPin, Route } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -19,11 +19,13 @@ import {
   type SavedEntry,
   type SearchSuggestion,
 } from "@/lib/types";
+import { ItineraryDrawer } from "@/components/ItineraryDrawer";
 import { JournalDrawer } from "@/components/JournalDrawer";
 import { MapCanvas } from "@/components/MapCanvas";
 import { PlaceDrawer } from "@/components/PlaceDrawer";
 import { SearchBar } from "@/components/SearchBar";
 import { WanderPanel } from "@/components/WanderPanel";
+import { generateItinerary, loadSavedItinerary, saveItinerary, type SavedItinerary } from "@/lib/itinerary";
 
 const ALL_CATEGORIES: Array<"all" | PlaceCategory> = [
   "all",
@@ -74,6 +76,10 @@ export default function HomePage() {
   const [livePlaces, setLivePlaces] = useState<Place[]>([]);
   const [loadingLive, setLoadingLive] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [itineraryOpen, setItineraryOpen] = useState(false);
+  const [itinerary, setItinerary] = useState<SavedItinerary | null>(null);
+  const [itinerarySaved, setItinerarySaved] = useState(false);
+  const [itinerarySeed, setItinerarySeed] = useState(0);
   const [journal, setJournal] = useState<SavedEntry[]>([]);
   const [flyToRequest, setFlyToRequest] = useState<{
     lat: number;
@@ -94,6 +100,8 @@ export default function HomePage() {
 
   useEffect(() => {
     setJournal(loadJournal());
+    const savedIt = loadSavedItinerary();
+    if (savedIt) { setItinerary(savedIt); setItinerarySaved(true); }
   }, []);
 
   // Pre-warm all 6 Milan zones once on load (100% free Wikipedia + OSM, stored monotonically so pins never vanish)
@@ -308,6 +316,64 @@ export default function HomePage() {
     [journal, selectedPlace]
   );
 
+
+  const allPoolForItinerary = useMemo(() => {
+    const map = new Map<string, Place>();
+    for (const p of CURATED_MILAN_PLACES) map.set(p.id, p);
+    for (const p of livePlaces) if (!map.has(p.id)) map.set(p.id, p);
+    return Array.from(map.values());
+  }, [livePlaces]);
+
+  function handleOpenItinerary() {
+    setPanelOpen(false);
+    setJournalOpen(false);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSelectedPlace(null);
+    }
+    if (!itinerary) {
+      const excluded = new Set(journal.map((e) => e.place.id));
+      const start = droppedPin ?? userLocation ?? viewport;
+      const fresh = generateItinerary(allPoolForItinerary, excluded, start, 0);
+      setItinerary(fresh);
+      setItinerarySaved(false);
+    }
+    setItineraryOpen((open) => !open);
+  }
+
+  function handleShuffleItinerary() {
+    const nextSeed = itinerarySeed + 1;
+    setItinerarySeed(nextSeed);
+    const excluded = new Set(journal.map((e) => e.place.id));
+    const start = droppedPin ?? userLocation ?? viewport;
+    const fresh = generateItinerary(allPoolForItinerary, excluded, start, nextSeed);
+    setItinerary(fresh);
+    setItinerarySaved(false);
+  }
+
+  function handleSaveItinerary() {
+    if (!itinerary) return;
+    saveItinerary(itinerary);
+    setItinerarySaved(true);
+  }
+
+  function handleClearSavedItinerary() {
+    saveItinerary(null);
+    setItinerarySaved(false);
+  }
+
+  const routeStops = useMemo(
+    () =>
+      itineraryOpen && itinerary
+        ? itinerary.stops.map((s) => ({
+            order: s.order,
+            lat: s.place.lat,
+            lng: s.place.lng,
+            color: CATEGORY_META[s.place.category].color,
+            name: s.place.name,
+          }))
+        : [],
+    [itineraryOpen, itinerary]
+  );
   function handleCategoryClick(cat: "all" | PlaceCategory) {
     setActiveCategory(cat);
     setPanelOpen(true);
@@ -412,6 +478,7 @@ export default function HomePage() {
         onMapClickCoord={handleMapClickCoord}
         flyToRequest={flyToRequest}
         resetNorthSeq={resetNorthSeq}
+        itineraryStops={routeStops}
       />
 
       {/* Top floating bar: Search + Journal, then Category Filters */}
@@ -424,6 +491,19 @@ export default function HomePage() {
             />
           </div>
 
+          <button
+            type="button"
+            onClick={handleOpenItinerary}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-[0_6px_24px_rgba(31,28,24,0.1)] backdrop-blur transition ${
+              itineraryOpen
+                ? "border-[#1F1C18] bg-[#1F1C18] text-[#FAF7F2]"
+                : "border-[#E7E0D6] bg-white/95 text-[#1F1C18] hover:border-[#B85032]"
+            }`}
+            title="Create day itinerary"
+          >
+            <Route className={`h-4 w-4 ${itineraryOpen ? "text-[#FFE08A]" : "text-[#B85032]"}`} />
+            <span className="hidden sm:inline">Itinerary</span>
+          </button>
           <button
             type="button"
             onClick={() => setJournalOpen(true)}
@@ -462,17 +542,29 @@ export default function HomePage() {
           {ALL_CATEGORIES.map((cat) => {
             const active = activeCategory === cat;
             const label = cat === "all" ? "All" : CATEGORY_META[cat].label;
+            const dotColor = cat === "all" ? "#1F1C18" : CATEGORY_META[cat].color;
             return (
               <button
                 key={cat}
                 type="button"
                 onClick={() => handleCategoryClick(cat)}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-medium shadow-sm backdrop-blur transition ${
+                style={
                   active
-                    ? "border-[#B85032] bg-[#B85032] text-white"
-                    : "border-[#E7E0D6] bg-white/92 text-[#1F1C18] hover:border-[#B85032]"
+                    ? { backgroundColor: dotColor, borderColor: dotColor, color: "#FFFFFF" }
+                    : undefined
+                }
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-medium shadow-sm backdrop-blur transition ${
+                  active
+                    ? ""
+                    : "border-[#E7E0D6] bg-white/92 text-[#1F1C18] hover:border-[#1F1C18]"
                 }`}
               >
+                {cat !== "all" && (
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: active ? "#FFFFFF" : dotColor }}
+                  />
+                )}
                 {label}
               </button>
             );
@@ -613,6 +705,25 @@ export default function HomePage() {
         onSaveNote={handleSaveNote}
       />
 
+
+      {/* Daily itinerary drawer (Save + Shuffle + Google Maps links, route highlighted on map) */}
+      <ItineraryDrawer
+        open={itineraryOpen}
+        itinerary={itinerary}
+        isSaved={itinerarySaved}
+        userLocation={userLocation}
+        onClose={() => setItineraryOpen(false)}
+        onShuffle={handleShuffleItinerary}
+        onSave={handleSaveItinerary}
+        onClearSaved={handleClearSavedItinerary}
+        onSelectPlace={(p) => {
+          if (typeof window !== "undefined" && window.innerWidth < 768) {
+            setItineraryOpen(false);
+          }
+          setSelectedPlace(p);
+          flyTo(p.lat, p.lng);
+        }}
+      />
       {/* Field journal & export to notes drawer */}
       <JournalDrawer
         open={journalOpen}
