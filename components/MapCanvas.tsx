@@ -343,7 +343,6 @@ export function MapCanvas({
       el.type = "button";
       el.className = "wander-pin";
       el.setAttribute("aria-label", `${place.name} (${meta.label})`);
-      el.style.position = "relative";
       el.style.display = "flex";
       el.style.alignItems = "center";
       el.style.justifyContent = "center";

@@ -96,43 +96,7 @@ export default function HomePage() {
     setJournal(loadJournal());
   }, []);
 
-  // Pre-warm Milan neighborhoods once on load so dots appear everywhere immediately without waiting to pan
-  useEffect(() => {
-    const quadrants = [
-      { lat: 45.4642, lng: 9.1900 }, // Centro Storico
-      { lat: 45.4790, lng: 9.1880 }, // Brera & Isola
-      { lat: 45.4525, lng: 9.1740 }, // Navigli & Porta Ticinese
-      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia
-      { lat: 45.4500, lng: 9.2050 }, // Porta Romana & Fondazione Prada
-      { lat: 45.4720, lng: 9.1680 }, // Sempione & Pagano
-    ];
-    let cancelled = false;
-    Promise.all(
-      quadrants.map((q) =>
-        fetch(`/api/nearby?lat=${q.lat}&lng=${q.lng}&radius=1600&category=all`)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null)
-      )
-    ).then((results) => {
-      if (cancelled) return;
-      let changed = false;
-      for (const data of results) {
-        const list: Place[] = Array.isArray(data?.osmPlaces) ? data.osmPlaces : [];
-        for (const item of list) {
-          if (!allKnownLiveRef.current.has(item.id)) {
-            allKnownLiveRef.current.set(item.id, item);
-            changed = true;
-          }
-        }
-      }
-      if (changed) {
-        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Curated Milan guide renders instantaneously with zero API calls or cost.
 
   const updateJournal = useCallback((next: SavedEntry[]) => {
     setJournal(next);
@@ -199,60 +163,38 @@ export default function HomePage() {
       ? Math.min(900, viewport.radiusMeters)
       : viewport.radiusMeters;
 
-  // Automatically fetch live places whenever user zooms, pans, changes filter, or drops a human pin (cached for instant revisits)
+  // Live open-data fetch runs ONLY when the user explicitly opens "Nearby" around a dropped pin outside curated Milan
   useEffect(() => {
-    const latKey = searchCenter.lat.toFixed(3);
-    const lngKey = searchCenter.lng.toFixed(3);
-    const radBucket = Math.round(searchRadius / 300) * 300;
-    const cacheKey = `${activeCategory}:${latKey}:${lngKey}:${radBucket}`;
+    if (!droppedPin || !panelOpen) return;
+    const latKey = droppedPin.lat.toFixed(3);
+    const lngKey = droppedPin.lng.toFixed(3);
+    const cacheKey = `${activeCategory}:${latKey}:${lngKey}`;
 
     const cached = liveCacheRef.current.get(cacheKey);
     if (cached) {
-      for (const item of cached) {
-        if (!allKnownLiveRef.current.has(item.id)) {
-          allKnownLiveRef.current.set(item.id, item);
-        }
-      }
-      setLivePlaces(Array.from(allKnownLiveRef.current.values()));
+      setLivePlaces(cached);
       setLoadingLive(false);
       return;
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoadingLive(true);
-      try {
-        const params = new URLSearchParams({
-          lat: searchCenter.lat.toFixed(4),
-          lng: searchCenter.lng.toFixed(4),
-          radius: String(radBucket || 600),
-          category: activeCategory,
-        });
-        const res = await fetch(`/api/nearby?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        const osmList: Place[] = Array.isArray(data?.osmPlaces)
-          ? data.osmPlaces
-          : [];
-        liveCacheRef.current.set(cacheKey, osmList);
-        for (const item of osmList) {
-          if (!allKnownLiveRef.current.has(item.id)) allKnownLiveRef.current.set(item.id, item);
-        }
-        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
-      } catch {
-        // Ignore aborted requests during rapid pan/zoom
-      } finally {
-        setLoadingLive(false);
-      }
-    }, 80);
+    setLoadingLive(true);
+    fetch(
+      `/api/nearby?lat=${droppedPin.lat.toFixed(4)}&lng=${droppedPin.lng.toFixed(4)}&radius=800&category=${activeCategory}`,
+      { signal: controller.signal }
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const list: Place[] = Array.isArray(data.osmPlaces) ? data.osmPlaces : [];
+        liveCacheRef.current.set(cacheKey, list);
+        setLivePlaces(list);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingLive(false));
 
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [activeCategory, searchCenter.lat, searchCenter.lng, searchRadius]);
+    return () => controller.abort();
+  }, [droppedPin, panelOpen, activeCategory]);
 
   const nearestNeighborhood = useMemo(() => {
     let best = MILAN_NEIGHBORHOODS[0];
@@ -289,6 +231,10 @@ export default function HomePage() {
 
     const seen = new Set(curatedFiltered.map((p) => p.name.toLowerCase()));
     const merged: Place[] = [...curatedFiltered];
+
+    if (!droppedPin) {
+      return curatedFiltered.sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
+    }
 
     for (const p of livePlaces) {
       const catMatch = activeCategory === "all" || p.category === activeCategory || (activeCategory === "food" && p.category === "aperitivo");
@@ -465,7 +411,7 @@ export default function HomePage() {
                     {droppedPin && (
             <button
               type="button"
-              onClick={() => { setDroppedPin(null); setMobilePinMenu(null); }}
+              onClick={() => { setDroppedPin(null); setMobilePinMenu(null); setLivePlaces([]); }}
               className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
             >
               Clear pin ×
