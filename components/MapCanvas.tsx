@@ -26,7 +26,7 @@ interface MapCanvasProps {
 }
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const LABEL_ZOOM_THRESHOLD = 14.8;
+const LABEL_ZOOM_THRESHOLD = 16.2;
 
 const FOOD_CLASSES = [
   "restaurant",

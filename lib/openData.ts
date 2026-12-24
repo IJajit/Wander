@@ -31,6 +31,10 @@ const BAD_WIKI_PATTERNS = [
   "state funeral",
   "metropolitan city of",
   "province of ",
+  "centro diaz",
+  "headquarters",
+  "office building",
+  "starbucks",
 ];
 
 function isValidWikiPlace(title: string): boolean {
@@ -186,21 +190,114 @@ function computeViewbox(lat: number, lng: number, radiusMeters: number): string 
 
 export function classifyWikiTitle(title: string): PlaceCategory {
   const t = title.toLowerCase();
-  if (t.includes("museum") || t.includes("museo") || t.includes("pinacoteca")) {
+
+  // Museums first (most specific)
+  if (
+    t.includes("museum") ||
+    t.includes("museo") ||
+    t.includes("pinacoteca") ||
+    t.includes("casa museo") ||
+    t.includes("observatory") ||
+    t.includes("planetarium")
+  ) {
     return "museums";
   }
-  if (t.includes("park") || t.includes("parco") || t.includes("garden") || t.includes("giardin") || t.includes("orto")) {
+
+  // Parks & Gardens
+  if (
+    t.includes("park") ||
+    t.includes("parco") ||
+    t.includes("garden") ||
+    t.includes("giardin") ||
+    t.includes("orto botanico") ||
+    t.includes("biblioteca degli alberi")
+  ) {
     return "parks";
   }
-  if (t.includes("gallery") || t.includes("galleria") || t.includes("theatre") || t.includes("teatro") || t.includes("scala")) {
-    return "art";
-  }
-  if (t.includes("bar") || t.includes("caffè") || t.includes("cafe")) {
-    return "aperitivo";
-  }
-  if (t.includes("church") || t.includes("chiesa") || t.includes("basilica") || t.includes("duomo") || t.includes("cathedral") || t.includes("palazzo") || t.includes("castello") || t.includes("piazza") || t.includes("loggia")) {
+
+  // Historic shopping arcades belong in History, NOT Art & Design
+  if (t.includes("galleria vittorio emanuele")) {
     return "history";
   }
+
+  // Art & Design (galleries, theatres, opera, fondazione, contemporary art)
+  if (
+    t.includes("art gallery") ||
+    t.includes("galleria d'arte") ||
+    t.includes("gallerie d'italia") ||
+    t.includes("gallerie di piazza") ||
+    t.includes("fondazione") ||
+    t.includes("triennale") ||
+    t.includes("theatre") ||
+    t.includes("theater") ||
+    t.includes("teatro") ||
+    t.includes("la scala") ||
+    t.includes("academy of fine arts") ||
+    t.includes("brera academy") ||
+    t.includes("sculpture") ||
+    t.includes("fresco") ||
+    t.includes("last supper") ||
+    t.includes("noli me tangere")
+  ) {
+    return "art";
+  }
+
+  // Local Food (restaurants, cafes, historic bars, bakeries)
+  if (
+    t.includes("restaurant") ||
+    t.includes("trattoria") ||
+    t.includes("osteria") ||
+    t.includes("pasticceria") ||
+    t.includes("bakery") ||
+    t.includes("caffè") ||
+    t.includes("caffe") ||
+    t.includes("cafe") ||
+    t.includes("bar ") ||
+    t.startsWith("bar ") ||
+    t.includes("roastery")
+  ) {
+    return "food";
+  }
+
+  // History (churches, saints, crypts, basilicas, palaces, towers, arches, gates, monuments, piazzas)
+  if (
+    t.includes("church") ||
+    t.includes("chiesa") ||
+    t.includes("basilica") ||
+    t.includes("duomo") ||
+    t.includes("cathedral") ||
+    t.includes("chapel") ||
+    t.includes("cappella") ||
+    t.includes("crypt") ||
+    t.includes("cripta") ||
+    t.includes("abbey") ||
+    t.includes("abbazia") ||
+    t.includes("monaster") ||
+    t.includes("convent") ||
+    t.includes("san ") ||
+    t.includes("santa ") ||
+    t.includes("santo ") ||
+    t.includes("sant'") ||
+    t.includes("palazzo") ||
+    t.includes("casa ") ||
+    t.includes("villa ") ||
+    t.includes("castello") ||
+    t.includes("castle") ||
+    t.includes("piazza") ||
+    t.includes("loggia") ||
+    t.includes("torre") ||
+    t.includes("tower") ||
+    t.includes("arch") ||
+    t.includes("arco") ||
+    t.includes("porta ") ||
+    t.includes("column") ||
+    t.includes("colonne") ||
+    t.includes("monument") ||
+    t.includes("via ")
+  ) {
+    return "history";
+  }
+
   return "hidden";
 }
 
@@ -312,7 +409,7 @@ export async function fetchNearbyCombined(
 ): Promise<{ osmPlaces: Place[]; wikiPlaces: WikiGeoResult[] }> {
   const [osmPlaces, wikiPlaces] = await Promise.all([
     fetchOverpassNearby(lat, lng, radiusMeters, category),
-    fetchWikipediaNearby(lat, lng, Math.max(radiusMeters, 700), 16),
+    fetchWikipediaNearby(lat, lng, Math.max(radiusMeters, 1500), 30),
   ]);
   return { osmPlaces, wikiPlaces };
 }

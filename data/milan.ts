@@ -148,7 +148,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "camparino-in-galleria",
     name: "Camparino in Galleria",
-    category: "aperitivo",
+    category: "food",
     neighborhood: "Centro Storico",
     lat: 45.4648,
     lng: 9.1897,
@@ -217,7 +217,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "bar-jamaica",
     name: "Bar Jamaica",
-    category: "aperitivo",
+    category: "food",
     neighborhood: "Brera",
     lat: 45.4723,
     lng: 9.1871,
@@ -300,7 +300,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "mag-cafe-navigli",
     name: "MAG Café",
-    category: "aperitivo",
+    category: "food",
     neighborhood: "Navigli",
     lat: 45.4516,
     lng: 9.1729,
@@ -420,7 +420,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "bar-basso",
     name: "Bar Basso",
-    category: "aperitivo",
+    category: "food",
     neighborhood: "Porta Venezia",
     lat: 45.4758,
     lng: 9.2179,
@@ -470,7 +470,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "frida-isola",
     name: "Frida",
-    category: "aperitivo",
+    category: "food",
     neighborhood: "Isola",
     lat: 45.4883,
     lng: 9.1886,
