@@ -140,7 +140,7 @@ body {
 
 .wander-dot-label {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(50% + 12px);
   left: 50%;
   transform: translateX(-50%);
   background: #1f1c18;

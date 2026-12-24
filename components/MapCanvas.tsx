@@ -381,11 +381,24 @@ export function MapCanvas({
         el.appendChild(dot);
         el.appendChild(label);
       } else {
-        el.style.width = "13px";
-        el.style.height = "13px";
-        el.style.border = "2px solid #FFFFFF";
-        el.style.backgroundColor = meta.color;
-        el.style.boxShadow = "0 2px 6px rgba(31,28,24,0.28)";
+        // Large invisible 38px touch target so mobile taps hit the dot instead of dropping a pin
+        el.style.width = "38px";
+        el.style.height = "38px";
+        el.style.padding = "0";
+        el.style.border = "none";
+        el.style.backgroundColor = "transparent";
+        el.style.touchAction = "manipulation";
+
+        const dotInner = document.createElement("span");
+        dotInner.style.display = "block";
+        dotInner.style.width = "13px";
+        dotInner.style.height = "13px";
+        dotInner.style.borderRadius = "9999px";
+        dotInner.style.border = "2px solid #FFFFFF";
+        dotInner.style.backgroundColor = meta.color;
+        dotInner.style.boxShadow = "0 2px 6px rgba(31,28,24,0.28)";
+        dotInner.style.pointerEvents = "none";
+        el.appendChild(dotInner);
 
         const tip = document.createElement("span");
         tip.className = "wander-dot-label";

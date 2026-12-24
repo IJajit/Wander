@@ -112,41 +112,40 @@ export default function HomePage() {
       { lat: 45.4642, lng: 9.1900 }, // Centro Storico
       { lat: 45.4790, lng: 9.1880 }, // Brera & Isola
       { lat: 45.4525, lng: 9.1740 }, // Navigli & Porta Ticinese
-      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia
-      { lat: 45.4500, lng: 9.2050 }, // Porta Romana
-      { lat: 45.4720, lng: 9.1680 }, // Sempione & Pagano
-      { lat: 45.4781, lng: 9.1240 }, // San Siro / QT8 (West A50)
-      { lat: 45.5180, lng: 9.2150 }, // Bicocca / Parco Nord (North A4)
-      { lat: 45.4950, lng: 9.2450 }, // Lambrate / Parco Lambro (East A51)
-      { lat: 45.4250, lng: 9.2200 }, // Chiaravalle / Corvetto (SE A51)
-      { lat: 45.4465, lng: 9.1460 }, // Barona / San Cristoforo (SW A50)
-      { lat: 45.4660, lng: 9.2250 }, // Porta Vittoria / Città Studi
+      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia & Porta Romana
     ];
     let cancelled = false;
-    Promise.all(
-      zones.map((q) =>
-        fetch(`/api/nearby?lat=${q.lat}&lng=${q.lng}&radius=1600&category=all`)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null)
-      )
-    ).then((results) => {
-      if (cancelled) return;
-      let changed = false;
-      for (const data of results) {
-        const list: Place[] = Array.isArray(data?.osmPlaces) ? data.osmPlaces : [];
-        for (const item of list) {
-          if (!allKnownLiveRef.current.has(item.id)) {
-            allKnownLiveRef.current.set(item.id, item);
-            changed = true;
+    // Defer live enrichment so initial mobile paint + map tiles render immediately
+    const timer = setTimeout(async () => {
+      for (let i = 0; i < zones.length; i += 2) {
+        if (cancelled) return;
+        const batch = zones.slice(i, i + 2);
+        const results = await Promise.all(
+          batch.map((q) =>
+            fetch(`/api/nearby?lat=${q.lat}&lng=${q.lng}&radius=1800&category=all`)
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
+          )
+        );
+        if (cancelled) return;
+        let changed = false;
+        for (const data of results) {
+          const list: Place[] = Array.isArray(data?.osmPlaces) ? data.osmPlaces : [];
+          for (const item of list) {
+            if (!allKnownLiveRef.current.has(item.id)) {
+              allKnownLiveRef.current.set(item.id, item);
+              changed = true;
+            }
           }
         }
+        if (changed) {
+          setLivePlaces(Array.from(allKnownLiveRef.current.values()));
+        }
       }
-      if (changed) {
-        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
-      }
-    });
+    }, 900);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, []);
 
