@@ -65,7 +65,7 @@ export function normalizePlaceName(name: string): string {
     .toLowerCase()
     .replace(/\s*\((?:milan|milano|italy)\)\s*$/g, "")
     .replace(/,\s*(?:milan|milano|italy)\s*$/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^a-z0-9]+/g, " ").replace(/\b(?:dei|degli|della|delle|del|di|la|le|il|al|alla)\b/g, " ").replace(/\s+/g, " ")
     .trim();
 }
 
