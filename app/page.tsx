@@ -84,6 +84,8 @@ export default function HomePage() {
   const seqRef = useRef(0);
   const liveCacheRef = useRef<Map<string, Place[]>>(new Map());
   const allKnownLiveRef = useRef<Map<string, Place>>(new Map());
+  const followUserRef = useRef(true);
+  const lastGpsRef = useRef<{ lat: number; lng: number } | null>(null);
 
   const flyTo = useCallback((lat: number, lng: number, zoom?: number) => {
     seqRef.current += 1;
@@ -143,6 +145,8 @@ export default function HomePage() {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         };
+        followUserRef.current = true;
+        lastGpsRef.current = coords;
         setUserLocation(coords);
         setDroppedPin(null);
         flyTo(coords.lat, coords.lng, 15.2);
@@ -152,27 +156,37 @@ export default function HomePage() {
     );
   }, [flyTo]);
 
+  // Live GPS tracking while walking — updates the blue dot automatically and gently follows inside Milan
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
+    const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const coords = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         };
+        const prev = lastGpsRef.current;
+        const movedMeters = prev
+          ? haversineMeters(prev.lat, prev.lng, coords.lat, coords.lng)
+          : Infinity;
+
         setUserLocation(coords);
-        if (isInMilan(coords.lat, coords.lng)) {
-          setViewport((prev) => ({
-            ...prev,
-            lat: coords.lat,
-            lng: coords.lng,
-          }));
-          flyTo(coords.lat, coords.lng, 15);
+
+        if (isInMilan(coords.lat, coords.lng) && followUserRef.current && movedMeters >= 25) {
+          lastGpsRef.current = coords;
+          setViewport((p) => ({ ...p, lat: coords.lat, lng: coords.lng }));
+          flyTo(coords.lat, coords.lng, prev ? undefined : 15.2);
+        } else if (!prev) {
+          lastGpsRef.current = coords;
         }
       },
       () => {},
-      { timeout: 5000 }
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
     );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
   }, [flyTo]);
 
   // When a category filter is active, always search the visible map area (so zooming out shows everything in view).
@@ -314,6 +328,7 @@ export default function HomePage() {
   }
 
   function handlePickSuggestion(s: SearchSuggestion) {
+    followUserRef.current = false;
     setDroppedPin({ lat: s.lat, lng: s.lng });
     flyTo(s.lat, s.lng, 15.6);
     if (s.place) {
@@ -337,6 +352,7 @@ export default function HomePage() {
 
   function handleMapClickCoord(coord: { lat: number; lng: number }) {
     setLayersOpen(false);
+    followUserRef.current = false;
     setDroppedPin(coord);
     const pinPlace: Place = {
       id: `pin-${coord.lat.toFixed(4)}-${coord.lng.toFixed(4)}`,
