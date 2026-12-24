@@ -87,6 +87,7 @@ export function PlaceDrawer({
   } | null>(null);
   const [loadingWiki, setLoadingWiki] = useState(false);
   const [aiStory, setAiStory] = useState<string | null>(null);
+  const [loadingStory, setLoadingStory] = useState(false);
   const [question, setQuestion] = useState("");
   const [guideAnswer, setGuideAnswer] = useState<{
     text: string;
@@ -102,6 +103,7 @@ export function PlaceDrawer({
     setWikiExtra(null);
     setLoadingWiki(false);
     setAiStory(null);
+    setLoadingStory(false);
   }, [place?.id, savedNote]);
 
   useEffect(() => {
@@ -141,6 +143,7 @@ export function PlaceDrawer({
             if (cachedStory) {
               setAiStory(cachedStory);
             } else {
+              setLoadingStory(true);
               fetch(
                 `/api/story?title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(resolvedArea)}`,
                 { signal: controller.signal }
@@ -152,7 +155,8 @@ export function PlaceDrawer({
                     setAiStory(sd.story);
                   }
                 })
-                .catch(() => {});
+                .catch(() => {})
+                .finally(() => setLoadingStory(false));
             }
           }
         }
@@ -171,9 +175,11 @@ export function PlaceDrawer({
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
   const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${displayTitle} Milan`)}`;
 
-  const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(wikiExtra?.extract) || loadingWiki;
+  const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(aiStory) || Boolean(wikiExtra?.extract) || loadingWiki || loadingStory;
   const displayHistory =
-    isPlaceholderHistory(place.history) && (aiStory ?? wikiExtra?.extract)
+    isPlaceholderHistory(place.history) && loadingStory && !aiStory
+      ? "Writing the story…"
+      : isPlaceholderHistory(place.history) && (aiStory ?? wikiExtra?.extract)
       ? (aiStory ?? wikiExtra?.extract ?? "")
       : isPlaceholderHistory(place.history) && loadingWiki
       ? "Loading live historical context from Wikipedia…"
