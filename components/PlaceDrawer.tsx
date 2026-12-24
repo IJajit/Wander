@@ -268,17 +268,6 @@ export function PlaceDrawer({
           <Search className="h-3.5 w-3.5" />
           Search
         </a>
-
-        {/* Quick Search button */}
-        <a
-          href={searchUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white px-3 py-1 text-xs font-medium text-[#1F1C18] transition hover:border-[#B85032] hover:text-[#B85032]"
-        >
-          <Search className="h-3.5 w-3.5" />
-          Search
-        </a>
       </div>
 
       {/* Scrollable Body with thin elegant scrollbar */}
