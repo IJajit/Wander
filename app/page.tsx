@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Compass, Layers, LocateFixed, Route, Sparkles } from "lucide-react";
+import { BookOpen, Compass, Layers, LocateFixed, Route, Star } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -670,9 +670,9 @@ export default function HomePage() {
                 setMobilePinMenu(null);
                 void handleTellMeAStory();
               }}
-              className="flex items-center gap-1.5 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] shadow-[0_8px_22px_rgba(31,28,24,0.22)] backdrop-blur transition hover:border-[#B85032] hover:bg-[#B85032]"
+              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Star className="h-3.5 w-3.5 text-[#B85032]" />
               Tell me a story
             </button>
             {mobilePinMenu && (
