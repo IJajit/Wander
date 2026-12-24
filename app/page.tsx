@@ -96,7 +96,43 @@ export default function HomePage() {
     setJournal(loadJournal());
   }, []);
 
-  // Curated Milan guide renders instantaneously with zero API calls or cost.
+  // Pre-warm all 6 Milan zones once on load (100% free Wikipedia + OSM, stored monotonically so pins never vanish)
+  useEffect(() => {
+    const zones = [
+      { lat: 45.4642, lng: 9.1900 }, // Centro Storico
+      { lat: 45.4790, lng: 9.1880 }, // Brera & Isola
+      { lat: 45.4525, lng: 9.1740 }, // Navigli & Porta Ticinese
+      { lat: 45.4730, lng: 9.2080 }, // Porta Venezia
+      { lat: 45.4500, lng: 9.2050 }, // Porta Romana
+      { lat: 45.4720, lng: 9.1680 }, // Sempione & Pagano
+    ];
+    let cancelled = false;
+    Promise.all(
+      zones.map((q) =>
+        fetch(`/api/nearby?lat=${q.lat}&lng=${q.lng}&radius=1600&category=all`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      let changed = false;
+      for (const data of results) {
+        const list: Place[] = Array.isArray(data?.osmPlaces) ? data.osmPlaces : [];
+        for (const item of list) {
+          if (!allKnownLiveRef.current.has(item.id)) {
+            allKnownLiveRef.current.set(item.id, item);
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        setLivePlaces(Array.from(allKnownLiveRef.current.values()));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const updateJournal = useCallback((next: SavedEntry[]) => {
     setJournal(next);
@@ -232,9 +268,6 @@ export default function HomePage() {
     const seen = new Set(curatedFiltered.map((p) => p.name.toLowerCase()));
     const merged: Place[] = [...curatedFiltered];
 
-    if (!droppedPin) {
-      return curatedFiltered.sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
-    }
 
     for (const p of livePlaces) {
       const catMatch = activeCategory === "all" || p.category === activeCategory || (activeCategory === "food" && p.category === "aperitivo");
@@ -411,7 +444,7 @@ export default function HomePage() {
                     {droppedPin && (
             <button
               type="button"
-              onClick={() => { setDroppedPin(null); setMobilePinMenu(null); setLivePlaces([]); }}
+              onClick={() => { setDroppedPin(null); setMobilePinMenu(null); }}
               className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
             >
               Clear pin ×

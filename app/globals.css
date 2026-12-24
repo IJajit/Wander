@@ -118,7 +118,6 @@ body {
 }
 
 .wander-pin:hover {
-  filter: brightness(1.06);
   z-index: 25 !important;
 }
 
