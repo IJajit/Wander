@@ -413,7 +413,7 @@ export async function fetchNearbyCombined(
 ): Promise<{ osmPlaces: Place[]; wikiPlaces: WikiGeoResult[] }> {
   const [osmPlaces, wikiPlaces] = await Promise.all([
     fetchOverpassNearby(lat, lng, radiusMeters, category),
-    fetchWikipediaNearby(lat, lng, Math.max(radiusMeters, 1500), 30),
+    fetchWikipediaNearby(lat, lng, Math.max(radiusMeters, 1800), 60),
   ]);
   return { osmPlaces, wikiPlaces };
 }

@@ -755,4 +755,72 @@ export const CURATED_MILAN_PLACES: Place[] = [
     wikiTitle: "Museo Teatrale alla Scala",
     source: "curated",
   },
+  {
+    id: "casa-degli-omenoni",
+    name: "Casa degli Omenoni",
+    category: "history",
+    neighborhood: "Centro Storico",
+    lat: 45.4673,
+    lng: 9.1912,
+    shortBrief: "16th-century Mannerist palazzo guarded by eight colossal carved stone figures.",
+    history:
+      "Built around 1565 by imperial sculptor Leone Leoni as his personal residence and studio, the facade is famous for its eight monumental 'omenoni' ('big men') carved by Antonio Abondio representing defeated tribes.",
+    culturalNote:
+      "Stand across narrow Via degli Omenoni to take in the full rhythm of the carved figures and classical cornice.",
+    address: "Via degli Omenoni 3",
+    bestTime: "Late morning light",
+    wikiTitle: "Casa degli Omenoni",
+    source: "curated",
+  },
+  {
+    id: "palazzo-belgioioso",
+    name: "Palazzo Belgioioso",
+    category: "history",
+    neighborhood: "Centro Storico",
+    lat: 45.4677,
+    lng: 9.1924,
+    shortBrief: "Piermarini's grand 18th-century neoclassical palazzo framing Piazza Belgioioso.",
+    history:
+      "Designed by Giuseppe Piermarini (the architect of Teatro alla Scala) between 1772 and 1781, Palazzo Belgioioso became a model for Milanese Enlightenment architecture.",
+    culturalNote:
+      "Pair this quiet piazza with Via degli Omenoni and Casa Manzoni just steps apart.",
+    address: "Piazza Belgioioso 2",
+    bestTime: "Anytime — always quiet",
+    wikiTitle: "Palazzo Belgioioso",
+    source: "curated",
+  },
+  {
+    id: "chiesa-di-san-fedele",
+    name: "Chiesa di San Fedele",
+    category: "history",
+    neighborhood: "Centro Storico",
+    lat: 45.4666,
+    lng: 9.1916,
+    shortBrief: "16th-century Jesuit church treasured for its acoustics and serene nave.",
+    history:
+      "Commissioned in 1569 by Cardinal Carlo Borromeo and designed by Pellegrino Tibaldi, the church became the parish of writer Alessandro Manzoni and later inspired Counter-Reformation architecture across Italy.",
+    culturalNote:
+      "Step inside for a peaceful break just two minutes behind the Duomo and Galleria.",
+    address: "Piazza San Fedele 4",
+    bestTime: "Morning or early afternoon",
+    wikiTitle: "San Fedele, Milan",
+    source: "curated",
+  },
+  {
+    id: "casa-manzoni",
+    name: "Casa Manzoni",
+    category: "museums",
+    neighborhood: "Centro Storico",
+    lat: 45.4682,
+    lng: 9.1921,
+    shortBrief: "Historic townhouse museum where novelist Alessandro Manzoni wrote 'The Betrothed'.",
+    history:
+      "Manzoni lived here from 1814 until his death in 1873, turning the terracotta-clad palazzo off Piazza Belgioioso into a salon for Milanese writers and thinkers of the Risorgimento.",
+    culturalNote:
+      "Peek into the quiet courtyard and original study desk kept as it stood in the 19th century.",
+    address: "Via Gerolamo Morone 1",
+    bestTime: "Weekday afternoon",
+    wikiTitle: "Casa Manzoni",
+    source: "curated",
+  },
 ];
