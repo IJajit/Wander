@@ -177,16 +177,17 @@ export function PlaceDrawer({
   const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${displayTitle} Milan`)}`;
 
   const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(aiStory) || Boolean(wikiExtra?.extract) || loadingWiki || loadingStory;
-  const displayHistory =
-    isPlaceholderHistory(place.history) && loadingStory && !aiStory
-      ? "Writing the story…"
-      : isPlaceholderHistory(place.history) && (aiStory ?? wikiExtra?.extract)
-      ? (aiStory ?? wikiExtra?.extract ?? "")
-      : isPlaceholderHistory(place.history) && loadingWiki
-      ? "Loading live historical context from Wikipedia…"
-      : isPlaceholderHistory(place.history)
-      ? `${displayTitle} Use Explore below to explore more about this spot.`
-      : place.history;
+  const displayHistory = aiStory
+    ? aiStory
+    : isPlaceholderHistory(place.history) && loadingStory
+    ? "Writing the story…"
+    : isPlaceholderHistory(place.history) && wikiExtra?.extract
+    ? wikiExtra.extract
+    : isPlaceholderHistory(place.history) && loadingWiki
+    ? "Loading live historical context from Wikipedia…"
+    : isPlaceholderHistory(place.history)
+    ? `${displayTitle} Use Explore below to explore more about this spot.`
+    : place.history;
 
   const locationLabel = wikiExtra?.address ??
     place.address ?? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`;
