@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import type { Place } from "@/lib/types";
 
+const clientStoryCache = new Map<string, string>();
+
 interface PlaceDrawerProps {
   place: Place | null;
   userLocation: { lat: number; lng: number } | null;
@@ -84,6 +86,7 @@ export function PlaceDrawer({
     contentUrl?: string;
   } | null>(null);
   const [loadingWiki, setLoadingWiki] = useState(false);
+  const [aiStory, setAiStory] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [guideAnswer, setGuideAnswer] = useState<{
     text: string;
@@ -98,6 +101,7 @@ export function PlaceDrawer({
     setQuestion("");
     setWikiExtra(null);
     setLoadingWiki(false);
+    setAiStory(null);
   }, [place?.id, savedNote]);
 
   useEffect(() => {
@@ -117,8 +121,10 @@ export function PlaceDrawer({
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.summary?.extract || data?.exact) {
+          const resolvedTitle = data.exact?.name ?? data.matchedTitle ?? data.summary?.title;
+          const resolvedArea = data.exact?.area ?? place.neighborhood;
           setWikiExtra({
-            title: data.exact?.name ?? data.matchedTitle ?? data.summary?.title,
+            title: resolvedTitle,
             address: data.exact?.address ?? undefined,
             area: data.exact?.area ?? undefined,
             extract: data.summary?.extract ?? "",
@@ -126,6 +132,29 @@ export function PlaceDrawer({
             thumbnail: data.summary?.thumbnail,
             contentUrl: data.summary?.contentUrl,
           });
+
+          // Upgrade dry Wikipedia text into a memorable narrative story (7-day CDN cached!)
+          if (data.summary?.extract && !place.id.startsWith("pin-")) {
+            const storyTitle = place.wikiTitle ?? resolvedTitle ?? place.name;
+            const sKey = `${storyTitle.toLowerCase()}|${resolvedArea.toLowerCase()}`;
+            const cachedStory = clientStoryCache.get(sKey);
+            if (cachedStory) {
+              setAiStory(cachedStory);
+            } else {
+              fetch(
+                `/api/story?title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(resolvedArea)}`,
+                { signal: controller.signal }
+              )
+                .then((sr) => (sr.ok ? sr.json() : null))
+                .then((sd) => {
+                  if (sd?.story && sd.mode === "gemini") {
+                    clientStoryCache.set(sKey, sd.story);
+                    setAiStory(sd.story);
+                  }
+                })
+                .catch(() => {});
+            }
+          }
         }
       })
       .catch(() => {})
@@ -144,8 +173,8 @@ export function PlaceDrawer({
 
   const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(wikiExtra?.extract) || loadingWiki;
   const displayHistory =
-    isPlaceholderHistory(place.history) && wikiExtra?.extract
-      ? wikiExtra.extract
+    isPlaceholderHistory(place.history) && (aiStory ?? wikiExtra?.extract)
+      ? (aiStory ?? wikiExtra?.extract ?? "")
       : isPlaceholderHistory(place.history) && loadingWiki
       ? "Loading live historical context from Wikipedia…"
       : isPlaceholderHistory(place.history)
