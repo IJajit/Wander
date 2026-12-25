@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isValidLatLng } from "@/lib/geo";
+import { haversineMeters, isValidLatLng } from "@/lib/geo";
 import { callGemini } from "@/lib/gemini";
 import { fetchWikipediaNearby, fetchWikipediaSummary } from "@/lib/openData";
 
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const isSpot = searchParams.get("mode") === "spot" && isValidLatLng(lat, lng);
 
   if (isSpot) {
-    const cacheKey = `spot:${lat.toFixed(4)}|${lng.toFixed(4)}`;
+    const cacheKey = `spot2:${lat.toFixed(4)}|${lng.toFixed(4)}`;
     const cached = storyCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return NextResponse.json(
@@ -55,26 +55,42 @@ export async function GET(req: NextRequest) {
       // Fall through cleanly
     }
 
-    const nearby = await fetchWikipediaNearby(lat, lng, 450, 4);
-    const summaries = await Promise.all(
-      nearby.slice(0, 2).map((n) => fetchWikipediaSummary(n.title))
+    // First look up the exact street/building itself; only include nearby Wikipedia spots within 90m
+    const exactSummary = spotName ? await fetchWikipediaSummary(spotName) : null;
+    const nearby = await fetchWikipediaNearby(lat, lng, 90, 3);
+    const nearbyWithDist = nearby
+      .filter((n) => !exactSummary || n.title.toLowerCase() !== exactSummary.title.toLowerCase())
+      .map((n) => ({ ...n, dist: haversineMeters(lat, lng, n.lat, n.lon) }))
+      .filter((n) => n.dist <= 90)
+      .slice(0, 2);
+
+    const nearbySummaries = await Promise.all(
+      nearbyWithDist.map(async (n) => {
+        const s = await fetchWikipediaSummary(n.title);
+        return s?.extract ? { ...s, dist: n.dist } : null;
+      })
     );
-    const validSummaries = summaries.filter(
-      (s): s is NonNullable<typeof s> => Boolean(s?.extract)
-    );
+    const validSummaries = [
+      ...(exactSummary?.extract ? [{ ...exactSummary, dist: 0 }] : []),
+      ...nearbySummaries.filter((s): s is NonNullable<typeof s> => Boolean(s)),
+    ];
 
     const facts = validSummaries
-      .map((s) => `${s.title}: ${s.extract.slice(0, 550)}`)
+      .map((s) =>
+        s.dist === 0
+          ? `[EXACT SPOT — ${s.title}]: ${s.extract.slice(0, 650)}`
+          : `[${s.dist} m away — ${s.title}]: ${s.extract.slice(0, 400)}`
+      )
       .join("\n\n");
 
     const systemPrompt =
-      "You are Wander, a poetic yet grounded local historian walking beside a traveler who just dropped a pin on a street corner. Tell one vivid, memorable 4-5 sentence story about standing right here — connecting the street, what once stood here, and a real human detail or architectural quirk to notice on foot. Stay strictly faithful to the provided facts; never invent fake dates, names, or legends. No hype words, no bullet points.";
+      "You are Wander, a strictly grounded local historian speaking to a traveler standing at an exact street pin. Tell a vivid, concise 3-4 sentence story strictly about THIS exact spot (the street, its namesake, or the building right under the pin). Rules: 1) Never pretend another building is right here or describe its facade/ironwork as visible unless it is marked [EXACT SPOT] or under 40 m away. 2) If a fact is 40-90 m away, at most mention it once briefly as around the corner or further down the block — do NOT make the story about it. 3) If no exact Wikipedia context exists, focus honestly on the street/quarter name and its history without inventing visual details, fake dates, or legends. No hype words, no bullet points.";
 
     const userPrompt = `Exact spot: ${spotName || "this corner"} in ${spotArea} (${lat.toFixed(5)}, ${lng.toFixed(5)})
-Nearby verified historical context:
-${facts || "(No Wikipedia article within 450m — focus gently on the character of this neighborhood and street.)"}
+Verified facts with exact distance from the pin:
+${facts || "(No Wikipedia article within 90 m — focus strictly on this street/quarter and avoid describing unseen nearby buildings.)"}
 
-Tell the story of standing right here:`;
+Tell the story of standing at this exact spot:`;
 
     const aiStory = await callGemini(userPrompt, systemPrompt);
     const resolvedTitle = spotName || validSummaries[0]?.title || spotArea;
