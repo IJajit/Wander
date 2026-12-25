@@ -203,8 +203,8 @@ export const CURATED_MILAN_PLACES: Place[] = [
     name: "Orto Botanico di Brera",
     category: "parks",
     neighborhood: "Brera",
-    lat: 45.4728,
-    lng: 9.1874,
+    lat: 45.47135,
+    lng: 9.18875,
     shortBrief: "An 18th-century university botanical garden tucked behind Palazzo Brera.",
     history:
       "Established in 1775 under Empress Maria Theresa of Austria to train pharmacists and botanists, the walled garden preserves historic ginkgo biloba trees, stone water basins, and medicinal herb beds.",
