@@ -798,7 +798,7 @@ export default function HomePage() {
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-serif text-xl font-semibold leading-tight">Wander</h2>
-                <p className="mt-0.5 text-xs text-[#6B645B]">A quiet, map-first cultural guide to Milan.</p>
+                <p className="mt-0.5 text-xs text-[#6B645B]">A simple map-first cultural exploration.</p>
               </div>
               <button
                 type="button"
@@ -813,17 +813,18 @@ export default function HomePage() {
             <div className="space-y-2.5 text-xs leading-relaxed text-[#3E3932]">
               <p>
                 <span className="font-semibold text-[#1F1C18]">Curated discovery:</span>{" "}
-                Explore {CURATED_MILAN_PLACES.length} hand-picked landmarks, modern architecture,
-                museums, parks, hidden corners, and local food spots across Milan.
+                Explore landmarks, modern architecture, museums, parks, hidden corners, and local
+                food spots across Milan.
               </p>
               <p>
                 <span className="font-semibold text-[#1F1C18]">Itinerary planning:</span>{" "}
-                Generate an instant full-day route matched to sunset timing, with an optional food
-                toggle and Google Maps walking links.
+                Generate an instant full-day route matched to sunset timings, with an optional food
+                toggle and Google Maps directions link.
               </p>
               <p>
                 <span className="font-semibold text-[#1F1C18]">Journal:</span>{" "}
                 Bookmark favorites, write personal notes, and export your list cleanly to Notes.
+                Everything is stored locally in your browser.
               </p>
               <p>
                 <span className="font-semibold text-[#1F1C18]">Pin stories:</span>{" "}
@@ -863,7 +864,7 @@ export default function HomePage() {
                 >
                   Wikipedia
                 </a>
-                . Spot narratives powered by Gemini AI.
+                . Spot narratives powered by Gemini.
               </p>
             </div>
           </div>
