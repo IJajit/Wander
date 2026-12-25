@@ -18,6 +18,15 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // Curated dataset already covers all 26 verified Milan parks & gardens inside A50/A51/A4.
+  // Skip noisy/mis-named live OSM & Wikipedia park polygons (e.g. "Guastalla", "Duomo", wrong botanical gardens).
+  if (category === "parks") {
+    return NextResponse.json(
+      { center: { lat, lng }, radius, source: "curated-only", osmPlaces: [], wikiPlaces: [] },
+      { headers: { "Cache-Control": "public, s-maxage=86400" } }
+    );
+  }
+
   // 1. Prefer Google Places API (New) when GOOGLE_PLACES_API_KEY is configured and within the free-tier daily cap
   const googlePlaces = await fetchGooglePlacesNearby(lat, lng, radius, category);
   if (googlePlaces && googlePlaces.length > 0) {
@@ -69,9 +78,9 @@ export async function GET(req: NextRequest) {
   const filteredWiki = wikiCards.filter(
     (w) => category === "all" || w.category === category
   );
-  const merged: Place[] = dedupePlaces([...osmPlaces, ...filteredWiki]).sort(
-    (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
-  );
+  const merged: Place[] = dedupePlaces([...osmPlaces, ...filteredWiki])
+    .filter((p) => p.category !== "parks")
+    .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
 
   return NextResponse.json(
     {
