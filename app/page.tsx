@@ -566,6 +566,17 @@ export default function HomePage() {
             />
           </div>
 
+          {droppedPin && (
+            <button
+              type="button"
+              onClick={() => void handleTellMeAStory()}
+              className="hidden shrink-0 items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_6px_24px_rgba(31,28,24,0.1)] backdrop-blur transition hover:border-[#B85032] md:flex"
+              title="Tell me a story about this pin"
+            >
+              <Star className="h-4 w-4 text-[#B85032]" />
+              Tell me a story
+            </button>
+          )}
           <button
             type="button"
             onClick={handleOpenItinerary}
@@ -671,7 +682,7 @@ export default function HomePage() {
                 setMobilePinMenu(null);
                 void handleTellMeAStory();
               }}
-              className={`flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032] ${selectedPlace || itineraryOpen ? "md:hidden" : ""}`}
+              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032] md:hidden"
             >
               <Star className="h-3.5 w-3.5 text-[#B85032]" />
               Tell me a story
