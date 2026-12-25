@@ -9,8 +9,6 @@ import {
   MapPin,
   Navigation,
   Search,
-  Send,
-  Sparkles,
   X,
 } from "lucide-react";
 import type { Place } from "@/lib/types";
@@ -88,18 +86,10 @@ export function PlaceDrawer({
   const [loadingWiki, setLoadingWiki] = useState(false);
   const [aiStory, setAiStory] = useState<string | null>(null);
   const [loadingStory, setLoadingStory] = useState(false);
-  const [question, setQuestion] = useState("");
-  const [guideAnswer, setGuideAnswer] = useState<{
-    text: string;
-    mode: "gemini" | "open-data";
-  } | null>(null);
-  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     setNote(savedNote);
     setNoteSavedFlash(false);
-    setGuideAnswer(null);
-    setQuestion("");
     setWikiExtra(null);
     setLoadingWiki(false);
     setAiStory(null);
@@ -129,7 +119,7 @@ export function PlaceDrawer({
       }
       setLoadingStory(true);
       fetch(
-        `/api/story?title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}`,
+        `/api/story?v=2&title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}`,
         { signal: controller.signal }
       )
         .then((sr) => (sr.ok ? sr.json() : null))
@@ -197,42 +187,11 @@ export function PlaceDrawer({
     : isPlaceholderHistory(place.history) && loadingWiki
     ? "Writing the story…"
     : isPlaceholderHistory(place.history)
-    ? `${displayTitle} Use Explore below to explore more about this spot.`
+    ? displayTitle
     : place.history;
 
   const locationLabel = wikiExtra?.address ??
     place.address ?? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`;
-
-  async function handleAskGuide(e: React.FormEvent) {
-    e.preventDefault();
-    if (!place || !question.trim() || asking) return;
-    setAsking(true);
-    try {
-      const res = await fetch("/api/guide", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question: question.trim(),
-          placeName: place.name,
-          neighborhood: place.neighborhood,
-          context: displayHistory,
-          wikiTitle: place.wikiTitle,
-        }),
-      });
-      const data = await res.json();
-      setGuideAnswer({
-        text: data.answer ?? "No answer returned right now.",
-        mode: data.mode === "gemini" ? "gemini" : "open-data",
-      });
-    } catch {
-      setGuideAnswer({
-        text: "Couldn't reach the guide service right now. Try again in a moment.",
-        mode: "open-data",
-      });
-    } finally {
-      setAsking(false);
-    }
-  }
 
   return (
     <aside
@@ -374,41 +333,6 @@ export function PlaceDrawer({
             Official website
             <ExternalLink className="h-3 w-3" />
           </a>
-        )}
-
-        {/* Explore (only shown when real info exists) */}
-        {hasRealHistory && (
-        <section className="rounded-2xl border border-[#E7E0D6] bg-white p-3.5">
-          <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B645B]">
-            <Sparkles className="h-3.5 w-3.5 text-[#B85032]" />
-            Explore
-          </div>
-          <form onSubmit={handleAskGuide} className="flex gap-2">
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask anything about this place…"
-              className="w-full rounded-xl border border-[#E7E0D6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1F1C18] placeholder:text-[#9C9489] focus:border-[#B85032] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={asking || !question.trim()}
-              aria-label="Send question"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#1F1C18] px-3 text-white transition hover:bg-[#3A342C] disabled:opacity-40"
-            >
-              <Send className="h-3.5 w-3.5" />
-            </button>
-          </form>
-          {asking && (
-            <p className="mt-2 text-xs text-[#6B645B]">Thinking…</p>
-          )}
-          {guideAnswer && (
-            <div className="mt-2.5 rounded-xl bg-[#FAF7F2] p-3 text-xs leading-relaxed text-[#1F1C18]">
-              <p className="whitespace-pre-line">{guideAnswer.text}</p>
-            </div>
-          )}
-        </section>
         )}
 
         {/* Personal Field Note */}

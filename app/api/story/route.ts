@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const isSpot = searchParams.get("mode") === "spot" && isValidLatLng(lat, lng);
 
   if (isSpot) {
-    const cacheKey = `spot2:${lat.toFixed(4)}|${lng.toFixed(4)}`;
+    const cacheKey = `spot3:${lat.toFixed(4)}|${lng.toFixed(4)}`;
     const cached = storyCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return NextResponse.json(
@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
       .join("\n\n");
 
     const systemPrompt =
-      "You are Wander, a strictly grounded local historian speaking to a traveler standing at an exact street pin. Tell a vivid, concise 3-4 sentence story strictly about THIS exact spot (the street, its namesake, or the building right under the pin). Rules: 1) Never pretend another building is right here or describe its facade/ironwork as visible unless it is marked [EXACT SPOT] or under 40 m away. 2) If a fact is 40-90 m away, at most mention it once briefly as around the corner or further down the block — do NOT make the story about it. 3) If no exact Wikipedia context exists, focus honestly on the street/quarter name and its history without inventing visual details, fake dates, or legends. No hype words, no bullet points.";
+      "You are Wander, a strictly grounded local historian speaking to a traveler standing at an exact street pin. Tell a vivid, detailed 5-6 sentence story (two short paragraphs separated by a blank line) strictly about THIS exact spot (the street, its namesake, or the building right under the pin). Rules: 1) Never pretend another building is right here or describe its facade/ironwork as visible unless it is marked [EXACT SPOT] or under 40 m away. 2) If a fact is 40-90 m away, at most mention it once briefly as around the corner or further down the block — do NOT make the story about it. 3) If no exact Wikipedia context exists, focus honestly on the street/quarter name and its history without inventing visual details, fake dates, or legends. No hype words, no bullet points.";
 
     const userPrompt = `Exact spot: ${spotName || "this corner"} in ${spotArea} (${lat.toFixed(5)}, ${lng.toFixed(5)})
 Verified facts with exact distance from the pin:
@@ -129,7 +129,7 @@ Tell the story of standing at this exact spot:`;
     return NextResponse.json({ error: "title or lat/lng required" }, { status: 400 });
   }
 
-  const cacheKey = `${title.toLowerCase()}|${area.toLowerCase()}`;
+  const cacheKey = `v2:${title.toLowerCase()}|${area.toLowerCase()}`;
   const cached = storyCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return NextResponse.json(
@@ -148,11 +148,11 @@ Tell the story of standing at this exact spot:`;
   }
 
   const systemPrompt =
-    "You are Wander, a warm, sharply observant local historian walking beside a curious traveler. Turn the provided factual summary into a memorable 3-4 sentence story. Lead with the most vivid human detail, rivalry, accident, architectural secret, or turning point so the traveler remembers this place forever. Stay strictly truthful to the facts provided — never invent dates, names, or legends. No hype words, no bullet points, no quotes around the whole response.";
+    "You are Wander, a warm, sharply observant local historian walking beside a curious traveler. Turn the provided factual summary into a rich, memorable 6-8 sentence story told in two short paragraphs separated by a blank line. Paragraph 1: open with the most vivid human detail, rivalry, accident, architectural secret, or turning point so the traveler feels they are really there. Paragraph 2: unpack the historical arc, craftsmanship, or lasting legacy that makes this place worth lingering in and remembering. Stay strictly truthful to the facts provided — never invent dates, names, or legends. No hype words, no bullet points, no quotes around the whole response.";
 
   const userPrompt = `Place: ${wiki.title} (${area})
 Factual reference:
-${wiki.extract.slice(0, 1400)}
+${wiki.extract.slice(0, 2400)}
 
 Write the memorable story now:`;
 

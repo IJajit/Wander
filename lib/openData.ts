@@ -376,7 +376,7 @@ export async function fetchOverpassNearby(
               lng: elLng,
               shortBrief: brief,
               history:
-                "OpenStreetMap live entry — tap Ask the Guide or Wikipedia for deeper history.",
+                "OpenStreetMap live entry — loading story context.",
               culturalNote: `Located in ${neighborhood}. Tap the location link above for walking directions.`,
               address,
               source: "osm",
