@@ -551,7 +551,6 @@ export default function HomePage() {
         }}
         onViewportChange={setViewport}
         onMapClickCoord={handleMapClickCoord}
-        onClearDroppedPin={() => { setDroppedPin(null); setMobilePinMenu(null); }}
         flyToRequest={flyToRequest}
         resetNorthSeq={resetNorthSeq}
         itineraryStops={routeStops}
@@ -567,6 +566,20 @@ export default function HomePage() {
             />
           </div>
 
+          {droppedPin && (
+            <button
+              type="button"
+              onClick={() => {
+                setDroppedPin(null);
+                setMobilePinMenu(null);
+              }}
+              className="hidden shrink-0 items-center gap-1 rounded-full border border-[#E7E0D6] bg-white/95 px-3 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_6px_24px_rgba(31,28,24,0.1)] backdrop-blur transition hover:border-[#B85032] md:flex"
+              title="Clear dropped pin"
+            >
+              <X className="h-3.5 w-3.5 text-[#B85032]" />
+              Clear pin
+            </button>
+          )}
           {droppedPin && (
             <button
               type="button"
@@ -669,6 +682,17 @@ export default function HomePage() {
       <div className="fixed bottom-5 left-4 z-30 flex flex-col items-start gap-2">
         {droppedPin && (
           <div className="flex flex-col items-start gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setDroppedPin(null);
+                setMobilePinMenu(null);
+              }}
+              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032] md:hidden"
+            >
+              <X className="h-3.5 w-3.5 text-[#B85032]" />
+              Clear pin
+            </button>
             <button
               type="button"
               onClick={() => {
