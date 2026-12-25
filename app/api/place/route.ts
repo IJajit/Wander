@@ -15,19 +15,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Title too long." }, { status: 400 });
   }
 
-  // Exact place lookup when we already have a title
+  // Exact place lookup when we already have a title — never fall back to a nearby neighborhood article
   if (rawTitle && !isReverse) {
     const summary = await fetchWikipediaSummary(rawTitle);
-    if (summary) {
-      return NextResponse.json(
-        { summary },
-        {
-          headers: {
-            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
-          },
-        }
-      );
-    }
+    return NextResponse.json(
+      { summary },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
+      }
+    );
   }
 
   // Reverse lookup for a dropped pin: exact address/building right under the pin

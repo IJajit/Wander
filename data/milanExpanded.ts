@@ -135,7 +135,6 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
     "history": "Launched by the Orticanoodles collective in 2017, Or.Me. paints Milan's music, resistance, sport, and migration stories directly onto apartment blocks and railway underpasses across the district.",
     "culturalNote": "Start near the Via San Faustino underpass and loop down Via Ortica to spot the portraits of Jannacci, Gaber, and Liliana Segre.",
     "bestTime": "Morning",
-    "wikiTitle": "Ortica",
     "source": "curated"
   },
   {

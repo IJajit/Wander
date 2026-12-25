@@ -96,25 +96,28 @@ export async function fetchWikipediaSummary(
 ): Promise<WikiSummary | null> {
   const cleanTitle = title.trim();
   if (!cleanTitle) return null;
-  try {
-    const res = await fetchWithTimeout(
-      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle)}`,
-      { next: { revalidate: 3600 } },
-      5500
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!data?.extract) return null;
-    return {
-      title: data.title ?? cleanTitle,
-      extract: data.extract,
-      description: data.description,
-      thumbnail: data.thumbnail?.source,
-      contentUrl: data.content_urls?.desktop?.page,
-    };
-  } catch {
-    return null;
+  for (const lang of ["en", "it"] as const) {
+    try {
+      const res = await fetchWithTimeout(
+        `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle)}`,
+        { next: { revalidate: 3600 } },
+        5500
+      );
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!data?.extract || data?.type === "disambiguation") continue;
+      return {
+        title: data.title ?? cleanTitle,
+        extract: data.extract,
+        description: data.description,
+        thumbnail: data.thumbnail?.source,
+        contentUrl: data.content_urls?.desktop?.page,
+      };
+    } catch {
+      continue;
+    }
   }
+  return null;
 }
 
 interface NominatimItem {
