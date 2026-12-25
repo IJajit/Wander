@@ -1,4 +1,5 @@
 import type { Neighborhood, Place } from "@/lib/types";
+import { MILAN_EXPANDED_PLACES } from "@/data/milanExpanded";
 
 export const MILAN_NEIGHBORHOODS: Neighborhood[] = [
   {
@@ -1449,4 +1450,5 @@ export const CURATED_MILAN_PLACES: Place[] = [
     wikiTitle: "WOW Spazio Fumetto",
     source: "curated",
   },
+  ...MILAN_EXPANDED_PLACES,
 ];
