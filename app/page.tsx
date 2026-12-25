@@ -671,7 +671,7 @@ export default function HomePage() {
                 setMobilePinMenu(null);
                 void handleTellMeAStory();
               }}
-              className="flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032]"
+              className={`flex items-center gap-1.5 rounded-full border border-[#E7E0D6] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.18)] backdrop-blur hover:border-[#B85032] ${selectedPlace || itineraryOpen ? "md:hidden" : ""}`}
             >
               <Star className="h-3.5 w-3.5 text-[#B85032]" />
               Tell me a story
