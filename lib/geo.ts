@@ -65,25 +65,53 @@ export function normalizePlaceName(name: string): string {
     .toLowerCase()
     .replace(/\s*\((?:milan|milano|italy)\)\s*$/g, "")
     .replace(/,\s*(?:milan|milano|italy)\s*$/g, "")
-    .replace(/[^a-z0-9]+/g, " ").replace(/\b(?:dei|degli|della|delle|del|di|la|le|il|al|alla)\b/g, " ").replace(/\s+/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(?:dei|degli|della|delle|del|di|da|la|le|lo|il|gli|al|alla|all|alle|in|su|e|ed|the|of)\b/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
-export function dedupePlaces<T extends { name: string; lat: number; lng: number; source: string }>(
-  places: T[]
-): T[] {
+function hasStrongTokenOverlap(a: string, b: string): boolean {
+  const ta = a.split(" ").filter((t) => t.length >= 3);
+  const tb = b.split(" ").filter((t) => t.length >= 3);
+  if (ta.length < 2 || tb.length < 2) return false;
+  const setA = new Set(ta);
+  const setB = new Set(tb);
+  let shared = 0;
+  for (const t of setA) if (setB.has(t)) shared++;
+  const smaller = Math.min(setA.size, setB.size);
+  return shared >= 2 && shared / smaller >= 0.75;
+}
+
+export function dedupePlaces<
+  T extends { name: string; lat: number; lng: number; source: string; wikiTitle?: string }
+>(places: T[]): T[] {
   const rank = (s: string) => (s === "curated" ? 3 : s === "wikipedia" ? 2 : 1);
   const kept: T[] = [];
 
   for (const p of places) {
     const norm = normalizePlaceName(p.name);
     if (!norm) continue;
+    const wikiNorm = p.wikiTitle ? normalizePlaceName(p.wikiTitle) : "";
 
     const dupIdx = kept.findIndex((existing) => {
       const eNorm = normalizePlaceName(existing.name);
       if (eNorm === norm) return true;
+
+      const eWikiNorm = existing.wikiTitle ? normalizePlaceName(existing.wikiTitle) : "";
+      if (wikiNorm && (wikiNorm === eNorm || (eWikiNorm && wikiNorm === eWikiNorm))) {
+        return true;
+      }
+      if (eWikiNorm && eWikiNorm === norm) return true;
+
       const dist = haversineMeters(existing.lat, existing.lng, p.lat, p.lng);
-      return dist < 45 && (eNorm.includes(norm) || norm.includes(eNorm));
+      if (dist < 260) {
+        if (eNorm.includes(norm) || norm.includes(eNorm)) return true;
+        if (hasStrongTokenOverlap(eNorm, norm)) return true;
+        if (wikiNorm && hasStrongTokenOverlap(eNorm, wikiNorm)) return true;
+        if (eWikiNorm && hasStrongTokenOverlap(eWikiNorm, norm)) return true;
+      }
+      return false;
     });
 
     if (dupIdx === -1) {

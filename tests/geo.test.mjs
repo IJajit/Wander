@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   clampRadius,
+  dedupePlaces,
   formatDistance,
   haversineMeters,
   isInMilan,
@@ -34,4 +35,31 @@ test("clampRadius bounds values cleanly", () => {
   assert.equal(clampRadius(50), 200);
   assert.equal(clampRadius(99999), 12000);
   assert.equal(clampRadius("invalid", 700), 700);
+});
+
+test("dedupePlaces merges large-building duplicates and preserves distinct neighbors", () => {
+  const out = dedupePlaces([
+    {
+      name: "Museo Nazionale Scienza e Tecnologia",
+      wikiTitle: "Museo Nazionale Scienza e Tecnologia Leonardo da Vinci",
+      lat: 45.46302,
+      lng: 9.17124,
+      source: "curated",
+    },
+    {
+      name: "Museo della Scienza e della Tecnologia Leonardo da Vinci",
+      lat: 45.4635,
+      lng: 9.1722,
+      source: "osm",
+    },
+    {
+      name: "Basilica di Sant'Ambrogio",
+      lat: 45.46224,
+      lng: 9.17534,
+      source: "curated",
+    },
+  ]);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].source, "curated");
+  assert.equal(out[1].name, "Basilica di Sant'Ambrogio");
 });
