@@ -63,3 +63,12 @@ test("dedupePlaces merges large-building duplicates and preserves distinct neigh
   assert.equal(out[0].source, "curated");
   assert.equal(out[1].name, "Basilica di Sant'Ambrogio");
 });
+
+test("dedupePlaces collapses Italian singular/plural park duplicates like Giardini/Giardino Perego", () => {
+  const out = dedupePlaces([
+    { name: "Giardino Perego", lat: 45.47302, lng: 9.19312, source: "curated" },
+    { name: "Giardini Perego", lat: 45.47205, lng: 9.19204, source: "wikipedia" },
+  ]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].source, "curated");
+});

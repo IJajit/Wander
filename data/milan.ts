@@ -1148,8 +1148,8 @@ export const CURATED_MILAN_PLACES: Place[] = [
     name: "Giardino Perego",
     category: "parks",
     neighborhood: "Brera",
-    lat: 45.47302,
-    lng: 9.19312,
+    lat: 45.47205,
+    lng: 9.19204,
     shortBrief: "A tucked-away noble pocket garden right behind Via Brera.",
     history:
       "Once the private English garden of the 18th-century Perego di Cremnago palace, it opened to the public in 1941 while keeping its stone balustrades and shaded paths.",

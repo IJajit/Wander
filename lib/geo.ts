@@ -66,7 +66,7 @@ export function normalizePlaceName(name: string): string {
     .replace(/\s*\((?:milan|milano|italy)\)\s*$/g, "")
     .replace(/,\s*(?:milan|milano|italy)\s*$/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\b(?:dei|degli|della|delle|del|di|da|la|le|lo|il|gli|al|alla|all|alle|in|su|e|ed|the|of)\b/g, " ")
+    .replace(/\b(?:dei|degli|della|delle|del|di|da|la|le|lo|il|gli|al|alla|all|alle|in|su|e|ed|the|of)\b/g, " ").replace(/\b(giardin)[io]\b/g, "$1").replace(/\b(parc)(?:o|hi)\b/g, "$1").replace(/\b(palazz)[io]\b/g, "$1").replace(/\b(muse)[io]\b/g, "$1").replace(/\b(chies)[ae]\b/g, "$1").replace(/\b(vill)[ae]\b/g, "$1").replace(/\b(piazz)[ae]\b/g, "$1").replace(/\b(torr)[ei]\b/g, "$1").replace(/\b(port)[ae]\b/g, "$1").replace(/\b(basilic)(?:a|he)\b/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }
