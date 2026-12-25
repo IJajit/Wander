@@ -61,7 +61,7 @@ export function ItineraryDrawer({
   return (
     <aside
       aria-label="Your day itinerary"
-      className="fixed bottom-0 left-0 right-0 z-40 flex max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-[#E7E0D6] bg-[#FAF7F2] shadow-[0_-12px_40px_rgba(31,28,24,0.2)] md:bottom-5 md:left-auto md:right-4 md:top-[116px] md:max-h-none md:w-[375px] md:rounded-3xl"
+      className="fixed bottom-0 left-0 right-0 z-40 flex max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-[#E7E0D6] bg-[#FAF7F2] shadow-[0_-12px_40px_rgba(31,28,24,0.2)] md:bottom-5 md:left-4 md:right-auto md:top-[116px] md:max-h-none md:w-[375px] md:rounded-3xl"
     >
       {/* Mobile drag bar */}
       <div className="flex justify-center pt-2.5 md:hidden">

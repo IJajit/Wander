@@ -81,9 +81,9 @@ export function JournalDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#1F1C18]/30 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex justify-start bg-[#1F1C18]/30 backdrop-blur-[2px]">
       <div
-        className="flex h-full w-full max-w-md flex-col border-l border-[#E7E0D6] bg-[#FAF7F2] shadow-2xl"
+        className="flex h-full w-full max-w-md flex-col border-r border-[#E7E0D6] bg-[#FAF7F2] shadow-2xl"
         role="dialog"
         aria-label="Your Milan Journal"
       >
