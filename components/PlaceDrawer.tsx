@@ -119,6 +119,35 @@ export function PlaceDrawer({
     if (place.wikiTitle) params.set("title", place.wikiTitle);
     if (place.id.startsWith("pin-")) params.set("reverse", "1");
 
+    const fetchStory = (storyTitle: string, areaName: string) => {
+      const sKey = `${storyTitle.toLowerCase()}|${areaName.toLowerCase()}`;
+      const cachedStory = clientStoryCache.get(sKey);
+      if (cachedStory) {
+        setAiStory(cachedStory);
+        setLoadingStory(false);
+        return;
+      }
+      setLoadingStory(true);
+      fetch(
+        `/api/story?title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}`,
+        { signal: controller.signal }
+      )
+        .then((sr) => (sr.ok ? sr.json() : null))
+        .then((sd) => {
+          if (sd?.story && sd.mode === "gemini") {
+            clientStoryCache.set(sKey, sd.story);
+            setAiStory(sd.story);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingStory(false));
+    };
+
+    // Start story fetch in parallel when wikiTitle is known so cards never flash old text first
+    if (place.wikiTitle && !place.id.startsWith("pin-")) {
+      fetchStory(place.wikiTitle, place.neighborhood);
+    }
+
     setLoadingWiki(true);
     fetch(`/api/place?${params.toString()}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -136,29 +165,8 @@ export function PlaceDrawer({
             contentUrl: data.summary?.contentUrl,
           });
 
-          // Upgrade dry Wikipedia text into a memorable narrative story (7-day CDN cached!)
-          if (data.summary?.extract && !place.id.startsWith("pin-")) {
-            const storyTitle = place.wikiTitle ?? resolvedTitle ?? place.name;
-            const sKey = `${storyTitle.toLowerCase()}|${resolvedArea.toLowerCase()}`;
-            const cachedStory = clientStoryCache.get(sKey);
-            if (cachedStory) {
-              setAiStory(cachedStory);
-            } else {
-              setLoadingStory(true);
-              fetch(
-                `/api/story?title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(resolvedArea)}`,
-                { signal: controller.signal }
-              )
-                .then((sr) => (sr.ok ? sr.json() : null))
-                .then((sd) => {
-                  if (sd?.story && sd.mode === "gemini") {
-                    clientStoryCache.set(sKey, sd.story);
-                    setAiStory(sd.story);
-                  }
-                })
-                .catch(() => {})
-                .finally(() => setLoadingStory(false));
-            }
+          if (!place.wikiTitle && data.summary?.extract && !place.id.startsWith("pin-")) {
+            fetchStory(resolvedTitle ?? place.name, resolvedArea);
           }
         }
       })
@@ -177,14 +185,17 @@ export function PlaceDrawer({
   const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${displayTitle} Milan`)}`;
 
   const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(aiStory) || Boolean(wikiExtra?.extract) || loadingWiki || loadingStory;
+  const awaitingStory =
+    !aiStory &&
+    (loadingStory || (Boolean(place.wikiTitle) && !isDroppedPin && loadingWiki));
   const displayHistory = aiStory
     ? aiStory
-    : isPlaceholderHistory(place.history) && loadingStory
+    : awaitingStory
     ? "Writing the story…"
     : isPlaceholderHistory(place.history) && wikiExtra?.extract
     ? wikiExtra.extract
     : isPlaceholderHistory(place.history) && loadingWiki
-    ? "Loading live historical context from Wikipedia…"
+    ? "Writing the story…"
     : isPlaceholderHistory(place.history)
     ? `${displayTitle} Use Explore below to explore more about this spot.`
     : place.history;
