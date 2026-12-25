@@ -119,7 +119,7 @@ export function PlaceDrawer({
       }
       setLoadingStory(true);
       fetch(
-        `/api/story?v=2&title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}`,
+        `/api/story?v=3&title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}&lat=${place.lat}&lng=${place.lng}`,
         { signal: controller.signal }
       )
         .then((sr) => (sr.ok ? sr.json() : null))

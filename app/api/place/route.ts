@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 
   // Exact place lookup when we already have a title — never fall back to a nearby neighborhood article
   if (rawTitle && !isReverse) {
-    const summary = await fetchWikipediaSummary(rawTitle);
+    const summary = await fetchWikipediaSummary(rawTitle, isValidLatLng(lat, lng) ? { lat, lng, maxMeters: 6000 } : undefined);
     return NextResponse.json(
       { summary },
       {

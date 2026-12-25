@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     }
 
     // First look up the exact street/building itself; only include nearby Wikipedia spots within 90m
-    const exactSummary = spotName ? await fetchWikipediaSummary(spotName) : null;
+    const exactSummary = spotName ? await fetchWikipediaSummary(spotName, { lat, lng, maxMeters: 2500 }) : null;
     const nearby = await fetchWikipediaNearby(lat, lng, 90, 3);
     const nearbyWithDist = nearby
       .filter((n) => !exactSummary || n.title.toLowerCase() !== exactSummary.title.toLowerCase())
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
 
     const nearbySummaries = await Promise.all(
       nearbyWithDist.map(async (n) => {
-        const s = await fetchWikipediaSummary(n.title);
+        const s = await fetchWikipediaSummary(n.title, { lat, lng, maxMeters: 2500 });
         return s?.extract ? { ...s, dist: n.dist } : null;
       })
     );
@@ -129,7 +129,7 @@ Tell the story of standing at this exact spot:`;
     return NextResponse.json({ error: "title or lat/lng required" }, { status: 400 });
   }
 
-  const cacheKey = `v2:${title.toLowerCase()}|${area.toLowerCase()}`;
+  const cacheKey = `v3:${title.toLowerCase()}|${area.toLowerCase()}`;
   const cached = storyCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return NextResponse.json(
@@ -142,13 +142,13 @@ Tell the story of standing at this exact spot:`;
     );
   }
 
-  const wiki = await fetchWikipediaSummary(title);
+  const wiki = await fetchWikipediaSummary(title, isValidLatLng(lat, lng) ? { lat, lng, maxMeters: 6000 } : undefined);
   if (!wiki?.extract) {
     return NextResponse.json({ story: null, mode: "none" });
   }
 
   const systemPrompt =
-    "You are Wander, a warm, sharply observant local historian walking beside a curious traveler. Turn the provided factual summary into a rich, memorable 6-8 sentence story told in two short paragraphs separated by a blank line. Paragraph 1: open with the most vivid human detail, rivalry, accident, architectural secret, or turning point so the traveler feels they are really there. Paragraph 2: unpack the historical arc, craftsmanship, or lasting legacy that makes this place worth lingering in and remembering. Stay strictly truthful to the facts provided — never invent dates, names, or legends. No hype words, no bullet points, no quotes around the whole response.";
+    "You are Wander, a warm, sharply observant local historian walking beside a curious traveler. Turn the provided factual summary into a rich, memorable 6-8 sentence story told in two short paragraphs separated by a blank line. Paragraph 1: open with the most vivid human detail, rivalry, accident, architectural secret, or turning point so the traveler feels they are really there. Paragraph 2: unpack the historical arc, craftsmanship, or lasting legacy that makes this place worth lingering in and remembering. Stay strictly truthful to the facts provided — never invent dates, names, or legends. No hype words, no bullet points, no markdown asterisks, no quotes around the whole response.";
 
   const userPrompt = `Place: ${wiki.title} (${area})
 Factual reference:

@@ -91,11 +91,43 @@ export interface WikiSummary {
   contentUrl?: string;
 }
 
+const GENERIC_NON_PLACE_NAMES = new Set([
+  "duomo",
+  "guastalla",
+  "brera",
+  "isola",
+  "navigli",
+  "porta venezia",
+  "porta romana",
+  "porta nuova",
+  "porta ticinese",
+  "porta garibaldi",
+  "magenta",
+  "centro storico",
+  "cordusio",
+  "verziere",
+  "park",
+  "garden",
+  "parco",
+  "giardino",
+  "giardini",
+  "piazza",
+  "cortile",
+  "playground",
+  "fountain",
+  "milano",
+  "milan",
+]);
+
 export async function fetchWikipediaSummary(
-  title: string
+  title: string,
+  near?: { lat: number; lng: number; maxMeters?: number }
 ): Promise<WikiSummary | null> {
   const cleanTitle = title.trim();
   if (!cleanTitle) return null;
+  // Never look up a generic single word/district name that collides with other cities or dictionary entries
+  if (GENERIC_NON_PLACE_NAMES.has(cleanTitle.toLowerCase())) return null;
+
   for (const lang of ["en", "it"] as const) {
     try {
       const res = await fetchWithTimeout(
@@ -106,6 +138,26 @@ export async function fetchWikipediaSummary(
       if (!res.ok) continue;
       const data = await res.json();
       if (!data?.extract || data?.type === "disambiguation") continue;
+
+      // Geo-verify: reject Wikipedia articles that belong to a different city/region (e.g. Guastalla town!)
+      const coord = data?.coordinates;
+      if (near && coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lon)) {
+        const dist = haversineMeters(near.lat, near.lng, Number(coord.lat), Number(coord.lon));
+        if (dist > (near.maxMeters ?? 6000)) continue;
+      }
+
+      // Reject foreign-city articles when caller expects Milan
+      const desc = String(data?.description ?? "").toLowerCase();
+      if (
+        near &&
+        (desc.includes("reggio emilia") ||
+          desc.includes("italian word") ||
+          desc.includes("disambiguation") ||
+          (desc.includes("comune") && !desc.includes("milan")))
+      ) {
+        continue;
+      }
+
       return {
         title: data.title ?? cleanTitle,
         extract: data.extract,
@@ -343,7 +395,7 @@ export async function fetchOverpassNearby(
           .map((item): Place | null => {
             const rawName =
               item.name?.trim() || item.display_name?.split(",")[0]?.trim() || "";
-            if (!rawName || rawName.length < 2) return null;
+            if (!rawName || rawName.length < 2 || GENERIC_NON_PLACE_NAMES.has(rawName.toLowerCase())) return null;
 
             const elLat = Number(item.lat);
             const elLng = Number(item.lon);
@@ -381,7 +433,7 @@ export async function fetchOverpassNearby(
               address,
               source: "osm",
               wikiTitle:
-                cat === "museums" || cat === "parks" || cat === "history" || cat === "art"
+                (cat === "museums" || cat === "parks" || cat === "history" || cat === "art") && rawName.split(/\s+/).length >= 2
                   ? rawName
                   : undefined,
               distanceMeters: haversineMeters(lat, lng, elLat, elLng),
