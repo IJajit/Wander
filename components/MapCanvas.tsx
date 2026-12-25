@@ -21,6 +21,7 @@ interface MapCanvasProps {
     radiusMeters: number;
   }) => void;
   onMapClickCoord: (coord: { lat: number; lng: number }) => void;
+  onClearDroppedPin?: () => void;
   flyToRequest: { lat: number; lng: number; zoom?: number; seq: number } | null;
   resetNorthSeq?: number;
   itineraryStops?: Array<{ order: number; id: string; lat: number; lng: number; color: string; name: string }>;
@@ -154,6 +155,7 @@ export function MapCanvas({
   onSelectPlace,
   onViewportChange,
   onMapClickCoord,
+  onClearDroppedPin,
   flyToRequest,
   resetNorthSeq,
   itineraryStops = [],
@@ -169,6 +171,7 @@ export function MapCanvas({
   const onSelectRef = useRef(onSelectPlace);
   const onViewportRef = useRef(onViewportChange);
   const onMapClickRef = useRef(onMapClickCoord);
+  const onClearDroppedPinRef = useRef(onClearDroppedPin);
   const layersRef = useRef(layers);
 
   onSelectRef.current = onSelectPlace;
@@ -302,17 +305,49 @@ export function MapCanvas({
     if (!droppedMarkerRef.current) {
       const el = document.createElement("div");
       el.setAttribute("aria-label", "Dropped explorer pin");
-      el.style.width = "30px";
-      el.style.height = "30px";
-      el.style.borderRadius = "9999px";
-      el.style.backgroundColor = "#B85032";
-      el.style.border = "2.5px solid #FFFFFF";
-      el.style.boxShadow = "0 6px 18px rgba(31,28,24,0.34)";
-      el.style.display = "flex";
-      el.style.alignItems = "center";
-      el.style.justifyContent = "center";
-      el.innerHTML =
+
+      const inner = document.createElement("div");
+      inner.style.position = "relative";
+      inner.style.width = "30px";
+      inner.style.height = "30px";
+      inner.style.borderRadius = "9999px";
+      inner.style.backgroundColor = "#B85032";
+      inner.style.border = "2.5px solid #FFFFFF";
+      inner.style.boxShadow = "0 6px 18px rgba(31,28,24,0.34)";
+      inner.style.display = "flex";
+      inner.style.alignItems = "center";
+      inner.style.justifyContent = "center";
+      inner.innerHTML =
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>';
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", "Clear pin");
+      closeBtn.title = "Clear pin";
+      closeBtn.style.position = "absolute";
+      closeBtn.style.top = "-9px";
+      closeBtn.style.right = "-9px";
+      closeBtn.style.width = "18px";
+      closeBtn.style.height = "18px";
+      closeBtn.style.borderRadius = "9999px";
+      closeBtn.style.backgroundColor = "#1F1C18";
+      closeBtn.style.color = "#FAF7F2";
+      closeBtn.style.border = "1.5px solid #FFFFFF";
+      closeBtn.style.boxShadow = "0 2px 6px rgba(31,28,24,0.35)";
+      closeBtn.style.display = "flex";
+      closeBtn.style.alignItems = "center";
+      closeBtn.style.justifyContent = "center";
+      closeBtn.style.cursor = "pointer";
+      closeBtn.style.padding = "0";
+      closeBtn.innerHTML =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+      closeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        onClearDroppedPinRef.current?.();
+      });
+
+      inner.appendChild(closeBtn);
+      el.appendChild(inner);
 
       droppedMarkerRef.current = new maplibregl.Marker({
         element: el,

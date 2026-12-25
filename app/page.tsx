@@ -551,6 +551,7 @@ export default function HomePage() {
         }}
         onViewportChange={setViewport}
         onMapClickCoord={handleMapClickCoord}
+        onClearDroppedPin={() => { setDroppedPin(null); setMobilePinMenu(null); }}
         flyToRequest={flyToRequest}
         resetNorthSeq={resetNorthSeq}
         itineraryStops={routeStops}
@@ -607,15 +608,7 @@ export default function HomePage() {
 
         {/* Category filter strip */}
         <div className="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                    {droppedPin && (
-            <button
-              type="button"
-              onClick={() => { setDroppedPin(null); setMobilePinMenu(null); }}
-              className="shrink-0 rounded-full border border-[#1F1C18] bg-[#1F1C18] px-3 py-1.5 text-[11px] font-medium text-[#FAF7F2] shadow-sm"
-            >
-              Clear pin ×
-            </button>
-          )}
+
                     {activeCategory !== "all" && (
             <button
               type="button"
