@@ -6,7 +6,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "san-nicolao-della-flue",
     "name": "Chiesa di San Nicolao della Flue",
-    "category": "art",
+    "category": "history",
     "neighborhood": "Forlanini",
     "address": "Via Dalmazia 11, 20138 Milano",
     "lat": 45.458901,
@@ -21,7 +21,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "santa-maria-annunciata-chiesa-rossa",
     "name": "Chiesa di Santa Maria Annunciata in Chiesa Rossa",
-    "category": "art",
+    "category": "history",
     "neighborhood": "Chiesa Rossa",
     "address": "Via Neera 24, 20141 Milano",
     "lat": 45.432938,
@@ -36,7 +36,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "san-francesco-assisi-fopponino",
     "name": "Chiesa di San Francesco d'Assisi al Fopponino",
-    "category": "art",
+    "category": "history",
     "neighborhood": "Porta Vercellina",
     "address": "Piazzale Francesco Baracca 1, 20123 Milano",
     "lat": 45.462641,
@@ -51,7 +51,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "santa-maria-nascente-qt8",
     "name": "Chiesa di Santa Maria Nascente (QT8)",
-    "category": "art",
+    "category": "history",
     "neighborhood": "QT8",
     "address": "Piazza Santa Maria Nascente 2, 20148 Milano",
     "lat": 45.486517,
@@ -66,7 +66,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "san-giovanni-bono-barona",
     "name": "Chiesa di San Giovanni Bono",
-    "category": "art",
+    "category": "history",
     "neighborhood": "Barona",
     "address": "Via San Paolino 20, 20142 Milano",
     "lat": 45.430476,
@@ -231,7 +231,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "san-paolo-converso",
     "name": "Chiesa di San Paolo Converso",
-    "category": "art",
+    "category": "history",
     "neighborhood": "Missori",
     "address": "Piazza Sant'Eufemia 3, 20122 Milano",
     "lat": 45.457148,
@@ -305,7 +305,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "chiesa-santa-maria-bianca-misericordia",
     "name": "Chiesa di Santa Maria Bianca della Misericordia",
-    "category": "art",
+    "category": "history",
     "neighborhood": "Casoretto",
     "address": "Piazza San Materno 5, 20131 Milano",
     "lat": 45.488841,
@@ -839,7 +839,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "san-pietro-in-gessate",
     "name": "Chiesa di San Pietro in Gessate",
-    "category": "hidden",
+    "category": "history",
     "neighborhood": "Porta Vittoria",
     "address": "Piazza San Pietro in Gessate 2, 20122 Milano",
     "lat": 45.462992,
@@ -854,7 +854,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "chiesa-di-san-marco",
     "name": "Chiesa di San Marco",
-    "category": "hidden",
+    "category": "history",
     "neighborhood": "Brera",
     "address": "Piazza San Marco 2, 20121 Milano",
     "lat": 45.473333,
@@ -869,7 +869,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "basilica-sant-eustorgio",
     "name": "Basilica di Sant'Eustorgio",
-    "category": "hidden",
+    "category": "history",
     "neighborhood": "Ticinese",
     "address": "Piazza Sant'Eustorgio 1, 20122 Milano",
     "lat": 45.454,
@@ -884,7 +884,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "basilica-san-nazaro-brolo",
     "name": "Basilica di San Nazaro in Brolo",
-    "category": "hidden",
+    "category": "history",
     "neighborhood": "Centro Storico",
     "address": "Corso di Porta Romana 94, 20122 Milano",
     "lat": 45.458846,
@@ -899,7 +899,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "san-gottardo-in-corte",
     "name": "Chiesa di San Gottardo in Corte",
-    "category": "hidden",
+    "category": "history",
     "neighborhood": "Centro Storico",
     "address": "Via Francesco Pecorari 2, 20122 Milano",
     "lat": 45.462843,
@@ -914,7 +914,7 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
   {
     "id": "certosa-di-garegnano",
     "name": "Certosa di Garegnano",
-    "category": "hidden",
+    "category": "history",
     "neighborhood": "Garegnano",
     "address": "Via Garegnano 28, 20156 Milano",
     "lat": 45.5025,

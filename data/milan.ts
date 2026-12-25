@@ -101,7 +101,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "san-bernardino-alle-ossa",
     name: "San Bernardino alle Ossa",
-    category: "hidden",
+    category: "history",
     neighborhood: "Centro Storico",
     lat: 45.4627,
     lng: 9.1956,
@@ -336,7 +336,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "san-maurizio-monastero-maggiore",
     name: "San Maurizio al Monastero Maggiore",
-    category: "art",
+    category: "history",
     neighborhood: "5 Vie & Sant'Ambrogio",
     lat: 45.46541,
     lng: 9.17896,
@@ -353,7 +353,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "santa-maria-delle-grazie",
     name: "Santa Maria delle Grazie",
-    category: "art",
+    category: "history",
     neighborhood: "5 Vie & Sant'Ambrogio",
     lat: 45.46671,
     lng: 9.16962,
@@ -1163,7 +1163,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "santa-maria-presso-san-satiro",
     name: "Santa Maria presso San Satiro",
-    category: "hidden",
+    category: "history",
     neighborhood: "Centro Storico",
     lat: 45.46284,
     lng: 9.18778,
@@ -1317,7 +1317,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "abbazia-di-mirasole",
     name: "Abbazia di Mirasole",
-    category: "hidden",
+    category: "history",
     neighborhood: "South Milan",
     lat: 45.39412,
     lng: 9.18426,
@@ -1334,7 +1334,7 @@ export const CURATED_MILAN_PLACES: Place[] = [
   {
     id: "san-cristoforo-sul-naviglio",
     name: "San Cristoforo sul Naviglio",
-    category: "hidden",
+    category: "history",
     neighborhood: "Naviglio Grande",
     lat: 45.44656,
     lng: 9.14635,

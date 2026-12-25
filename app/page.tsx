@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Compass, Layers, LocateFixed, Route, Star } from "lucide-react";
+import { BookOpen, Compass, Info, Layers, LocateFixed, Route, Star, X } from "lucide-react";
 import { CURATED_MILAN_PLACES, MILAN_NEIGHBORHOODS } from "@/data/milan";
 import { dedupePlaces, haversineMeters, isInMilan, MILAN_CENTER } from "@/lib/geo";
 import {
@@ -68,6 +68,7 @@ export default function HomePage() {
     culture: false,
   });
   const [layersOpen, setLayersOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [resetNorthSeq, setResetNorthSeq] = useState(0);
   const [mobilePinMenu, setMobilePinMenu] = useState<Place | null>(null);
 
@@ -751,7 +752,7 @@ export default function HomePage() {
 
         <button
           type="button"
-          onClick={() => setLayersOpen((o) => !o)}
+          onClick={() => { setAboutOpen(false); setLayersOpen((o) => !o); }}
           aria-label="Toggle map labels"
           title="Map labels & layers"
           className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg border shadow-[0_4px_14px_rgba(31,28,24,0.12)] transition ${
@@ -763,6 +764,111 @@ export default function HomePage() {
           <Layers className="h-4 w-4" />
         </button>
       </div>
+
+      {/* About Wander (i) button cleanly below Zoom */}
+      <div className="fixed bottom-[10px] right-2.5 z-30 flex flex-col items-end">
+        <button
+          type="button"
+          onClick={() => {
+            setLayersOpen(false);
+            setAboutOpen((o) => !o);
+          }}
+          aria-label="About Wander"
+          title="About Wander"
+          className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg border shadow-[0_4px_14px_rgba(31,28,24,0.12)] transition ${
+            aboutOpen
+              ? "border-[#1F1C18] bg-[#1F1C18] text-white"
+              : "border-[#E7E0D6] bg-white text-[#1F1C18] hover:border-[#B85032]"
+          }`}
+        >
+          <Info className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Minimal About Wander card */}
+      {aboutOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]"
+          onClick={() => setAboutOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-[#E7E0D6] bg-[#FAF7F2] p-5 text-[#1F1C18] shadow-[0_24px_60px_rgba(31,28,24,0.22)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-xl font-semibold leading-tight">Wander</h2>
+                <p className="mt-0.5 text-xs text-[#6B645B]">A quiet, map-first cultural guide to Milan.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAboutOpen(false)}
+                aria-label="Close about card"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E7E0D6] bg-white text-[#6B645B] transition hover:border-[#1F1C18] hover:text-[#1F1C18]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs leading-relaxed text-[#3E3932]">
+              <p>
+                <span className="font-semibold text-[#1F1C18]">Curated discovery:</span>{" "}
+                Explore {CURATED_MILAN_PLACES.length} hand-picked landmarks, modern architecture,
+                museums, parks, hidden corners, and local food spots across Milan.
+              </p>
+              <p>
+                <span className="font-semibold text-[#1F1C18]">Itinerary planning:</span>{" "}
+                Generate an instant full-day route matched to sunset timing, with an optional food
+                toggle and Google Maps walking links.
+              </p>
+              <p>
+                <span className="font-semibold text-[#1F1C18]">Journal:</span>{" "}
+                Bookmark favorites, write personal notes, and export your list cleanly to Notes.
+              </p>
+              <p>
+                <span className="font-semibold text-[#1F1C18]">Pin stories:</span>{" "}
+                Tap anywhere on the map to drop a pin, browse what is nearby, or tap{" "}
+                <span className="font-medium text-[#1F1C18]">Tell me a story</span> for the history
+                behind that exact corner.
+              </p>
+            </div>
+
+            <div className="mt-4 border-t border-[#E7E0D6] pt-3 text-[11px] leading-relaxed text-[#6B645B]">
+              <p className="font-semibold uppercase tracking-[0.08em] text-[#8A8277]">Sources</p>
+              <p className="mt-1">
+                Map tiles &amp; data by{" "}
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-[#B85032]"
+                >
+                  OpenStreetMap
+                </a>{" "}
+                &amp;{" "}
+                <a
+                  href="https://openfreemap.org/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-[#B85032]"
+                >
+                  OpenFreeMap
+                </a>
+                . Historical references from{" "}
+                <a
+                  href="https://en.wikipedia.org/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-[#B85032]"
+                >
+                  Wikipedia
+                </a>
+                . Spot narratives powered by Gemini AI.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Live auto-updating right-hand panel */}
       {panelOpen && (

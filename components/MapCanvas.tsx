@@ -191,10 +191,6 @@ export function MapCanvas({
       new maplibregl.NavigationControl({ showCompass: false }),
       "bottom-right"
     );
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      "bottom-right"
-    );
 
     const emitViewport = () => {
       const c = map.getCenter();
