@@ -126,7 +126,7 @@ export function SearchBar({ curatedPlaces, onPickSuggestion }: SearchBarProps) {
             setQuery(e.target.value);
             setOpen(true);
           }}
-          placeholder="Search Milan streets, piazzas, cafes…"
+          placeholder="Search"
           className="w-full bg-transparent text-sm text-[#1F1C18] placeholder:text-[#9C9489] focus:outline-none"
         />
         {query && (
