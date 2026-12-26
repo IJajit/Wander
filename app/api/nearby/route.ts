@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
   // Curated dataset already covers all 26 verified Milan parks & gardens inside A50/A51/A4.
   // Skip noisy/mis-named live OSM & Wikipedia park polygons (e.g. "Guastalla", "Duomo", wrong botanical gardens).
-  if (category === "parks") {
+  if (category === "parks" || category === "food" || category === "aperitivo") {
     return NextResponse.json(
       { center: { lat, lng }, radius, source: "curated-only", osmPlaces: [], wikiPlaces: [] },
       { headers: { "Cache-Control": "public, s-maxage=86400" } }
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
     (w) => category === "all" || w.category === category
   );
   const merged: Place[] = dedupePlaces([...osmPlaces, ...filteredWiki])
-    .filter((p) => p.category !== "parks")
+    .filter((p) => p.category !== "parks" && p.category !== "food" && p.category !== "aperitivo")
     .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
 
   return NextResponse.json(

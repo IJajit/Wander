@@ -1334,20 +1334,6 @@ export const MILAN_EXPANDED_PLACES: Place[] = [
         "source":  "curated"
     },
     {
-        "id":  "taglio-milano",
-        "name":  "Taglio",
-        "category":  "food",
-        "neighborhood":  "Navigli",
-        "address":  "Via Vigevano 10, 20144 Milano",
-        "lat":  45.45309,
-        "lng":  9.1737,
-        "shortBrief":  "A warm neighborhood deli-bistro blending Italian cured meats, natural wine, and thoughtful plates.",
-        "history":  "Set along Via Vigevano between Porta Genova and the Darsena, Taglio mixes a grocer\u0027s pantry wall with comforting Milanese cooking.",
-        "culturalNote":  "Come for a casual lunch or early aperitivo before strolling Naviglio Grande.",
-        "bestTime":  "Lunch",
-        "source":  "curated"
-    },
-    {
         "id":  "ratana-milano",
         "name":  "Ratanà",
         "category":  "food",

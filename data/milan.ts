@@ -267,22 +267,6 @@ export const CURATED_MILAN_PLACES: Place[] = [
     source: "curated",
   },
   {
-    id: "al-pont-de-ferr",
-    name: "Al Pont de Ferr",
-    category: "food",
-    neighborhood: "Navigli",
-    lat: 45.4514,
-    lng: 9.1718,
-    shortBrief: "Canal-side osteria that helped modernize Milanese dining.",
-    history:
-      "Sitting beside the historic iron footbridge over Naviglio Grande, this long-running dining room blended old Lombard tavern warmth with a sharp wine cellar and inventive seasonal dishes.",
-    culturalNote:
-      "Ask the staff about wines from small Lombard hills like Oltrepò Pavese or Valtellina.",
-    address: "Ripa di Porta Ticinese 55",
-    bestTime: "Evening along the canal",
-    source: "curated",
-  },
-  {
     id: "colonne-di-san-lorenzo",
     name: "Colonne di San Lorenzo",
     category: "history",
