@@ -27,6 +27,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { WanderPanel } from "@/components/WanderPanel";
 import { generateItinerary, loadSavedItinerary, saveItinerary, type SavedItinerary } from "@/lib/itinerary";
 
+const EMPTY_PLACES: Place[] = [];
 const ALL_CATEGORIES: Array<"all" | PlaceCategory> = [
   "all",
   "history",
@@ -53,6 +54,7 @@ export default function HomePage() {
     lat: number;
     lng: number;
   } | null>(null);
+  const [locationEnabled, setLocationEnabled] = useState(false);
   const [droppedPin, setDroppedPin] = useState<{
     lat: number;
     lng: number;
@@ -157,13 +159,24 @@ export default function HomePage() {
 
   const handleLocateMe = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
+
+    if (locationEnabled) {
+      // Disable live location tracking & hide gold dot
+      setLocationEnabled(false);
+      followUserRef.current = false;
+      lastGpsRef.current = null;
+      setUserLocation(null);
+      return;
+    }
+
+    setLocationEnabled(true);
+    followUserRef.current = true;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         };
-        followUserRef.current = true;
         lastGpsRef.current = coords;
         setUserLocation(coords);
         setDroppedPin(null);
@@ -172,7 +185,40 @@ export default function HomePage() {
       () => {},
       { enableHighAccuracy: true, timeout: 7000 }
     );
-  }, [flyTo]);
+  }, [flyTo, locationEnabled]);
+
+  // Live GPS tracking runs ONLY when the user has location enabled
+  useEffect(() => {
+    if (!locationEnabled) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const coords = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        const prev = lastGpsRef.current;
+        const movedMeters = prev
+          ? haversineMeters(prev.lat, prev.lng, coords.lat, coords.lng)
+          : Infinity;
+
+        setUserLocation(coords);
+
+        if (isInMilan(coords.lat, coords.lng) && followUserRef.current && movedMeters >= 30) {
+          lastGpsRef.current = coords;
+          flyTo(coords.lat, coords.lng, prev ? undefined : 15.2);
+        } else if (!prev) {
+          lastGpsRef.current = coords;
+        }
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 8000, timeout: 10000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [flyTo, locationEnabled]);
 
   // Live GPS tracking while walking — updates the blue dot automatically and gently follows inside Milan
   useEffect(() => {
@@ -279,58 +325,60 @@ export default function HomePage() {
     return bestDist < 3000 ? best.name : "Nearby";
   }, [searchCenter.lat, searchCenter.lng]);
 
-  // Merge curated Milan places + live Photon OpenStreetMap places sorted by distance
-  const visiblePlaces = useMemo(() => {
-    const refPoint = activeCategory === "all" && droppedPin ? droppedPin : viewport;
+  // Deduplicate ONLY when category or live places change — NEVER on pan/zoom/GPS ticks!
+  const dedupedPlaces = useMemo(() => {
     const curatedFiltered = CURATED_MILAN_PLACES.filter(
-      (p) => activeCategory === "all" || p.category === activeCategory || (activeCategory === "food" && p.category === "aperitivo")
-    ).map((p) => ({
-      ...p,
-      distanceMeters: haversineMeters(
-        refPoint.lat,
-        refPoint.lng,
-        p.lat,
-        p.lng
-      ),
-    }));
-
+      (p) =>
+        activeCategory === "all" ||
+        p.category === activeCategory ||
+        (activeCategory === "food" && p.category === "aperitivo")
+    );
     const seen = new Set(curatedFiltered.map((p) => p.name.toLowerCase()));
     const merged: Place[] = [...curatedFiltered];
 
-
     for (const p of livePlaces) {
-      const catMatch = activeCategory === "all" || p.category === activeCategory || (activeCategory === "food" && p.category === "aperitivo");
+      const catMatch =
+        activeCategory === "all" ||
+        p.category === activeCategory ||
+        (activeCategory === "food" && p.category === "aperitivo");
       if (!catMatch) continue;
       const key = p.name.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      merged.push({
+      merged.push(p.category === "aperitivo" ? { ...p, category: "food" } : p);
+    }
+
+    return dedupePlaces(merged);
+  }, [activeCategory, livePlaces]);
+
+  // Distance-sort list ONLY when the Explore/Nearby list panel is actually open
+  const visiblePlaces = useMemo(() => {
+    if (!panelOpen) return dedupedPlaces;
+    const refPoint = activeCategory === "all" && droppedPin ? droppedPin : viewport;
+    return dedupedPlaces
+      .map((p) => ({
         ...p,
-        category: p.category === "aperitivo" ? "food" : p.category,
         neighborhood:
           p.neighborhood && p.neighborhood !== "Nearby"
             ? p.neighborhood
             : nearestNeighborhood,
-        distanceMeters: haversineMeters(
-          refPoint.lat,
-          refPoint.lng,
-          p.lat,
-          p.lng
-        ),
-      });
-    }
+        distanceMeters: haversineMeters(refPoint.lat, refPoint.lng, p.lat, p.lng),
+      }))
+      .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
+  }, [panelOpen, dedupedPlaces, activeCategory, droppedPin, viewport, nearestNeighborhood]);
 
-    return dedupePlaces(merged).sort(
-      (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
-    );
-  }, [
-    activeCategory,
-    livePlaces,
-    nearestNeighborhood,
-    droppedPin,
-    userLocation,
-    viewport,
-  ]);
+  const mapPlaces = useMemo(
+    () => (itineraryActiveOnMap && itinerary ? itinerary.stops.map((st) => st.place) : dedupedPlaces),
+    [itineraryActiveOnMap, itinerary, dedupedPlaces]
+  );
+
+  const handleSelectPlace = useCallback(
+    (p: Place) => {
+      setSelectedPlace(p);
+      flyTo(p.lat, p.lng);
+    },
+    [flyTo]
+  );
 
   const selectedEntry = useMemo(
     () => journal.find((e) => e.place.id === selectedPlace?.id) ?? null,
@@ -541,14 +589,11 @@ export default function HomePage() {
         center={viewport}
         userLocation={userLocation}
         droppedPin={droppedPin}
-        places={itineraryActiveOnMap && itinerary ? itinerary.stops.map((s) => s.place) : visiblePlaces}
-        wanderPlaces={[]}
+        places={mapPlaces}
+        wanderPlaces={EMPTY_PLACES}
         selectedPlaceId={selectedPlace?.id ?? null}
         layers={layers}
-        onSelectPlace={(p) => {
-          setSelectedPlace(p);
-          flyTo(p.lat, p.lng);
-        }}
+        onSelectPlace={handleSelectPlace}
         onViewportChange={setViewport}
         onMapClickCoord={handleMapClickCoord}
         flyToRequest={flyToRequest}
@@ -724,9 +769,13 @@ export default function HomePage() {
         <button
           type="button"
           onClick={handleLocateMe}
-          aria-label="Center on my location"
-          title="Center on my location"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E0D6] bg-white/95 text-[#1F1C18] shadow-[0_8px_22px_rgba(31,28,24,0.16)] backdrop-blur transition hover:border-[#B85032] hover:text-[#B85032]"
+          aria-label={locationEnabled ? "Disable location" : "Enable location"}
+          title={locationEnabled ? "Disable location" : "Enable location"}
+          className={`flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_8px_22px_rgba(31,28,24,0.16)] backdrop-blur transition ${
+            locationEnabled
+              ? "border-[#1F1C18] bg-[#1F1C18] text-[#FFE08A] hover:border-[#B85032] hover:bg-[#B85032] hover:text-white"
+              : "border-[#E7E0D6] bg-white/95 text-[#1F1C18] hover:border-[#B85032] hover:text-[#B85032]"
+          }`}
         >
           <LocateFixed className="h-4 w-4" />
         </button>
@@ -904,7 +953,7 @@ export default function HomePage() {
         <WanderPanel
           title={panelTitle}
           subtitle={panelSubtitle}
-          places={itineraryActiveOnMap && itinerary ? itinerary.stops.map((s) => s.place) : visiblePlaces}
+          places={mapPlaces}
           loading={loadingLive && visiblePlaces.length === 0}
           hideCategoryBadge={activeCategory !== "all"}
           onClose={() => setPanelOpen(false)}
@@ -953,10 +1002,7 @@ export default function HomePage() {
         open={journalOpen}
         entries={journal}
         onClose={() => setJournalOpen(false)}
-        onSelectPlace={(p) => {
-          setSelectedPlace(p);
-          flyTo(p.lat, p.lng);
-        }}
+        onSelectPlace={handleSelectPlace}
         onRemove={(id) => updateJournal(removeSavedPlace(journal, id))}
         onMove={(idx, dir) => updateJournal(moveSavedPlace(journal, idx, dir))}
       />
