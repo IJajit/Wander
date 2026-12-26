@@ -165,3 +165,20 @@ body {
 .wander-pin:hover {
   z-index: 20 !important;
 }
+
+.wander-hover-popup .maplibregl-popup-content {
+  background: #1f1c18;
+  color: #faf7f2;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(31, 28, 24, 0.28);
+  pointer-events: none;
+}
+
+.wander-hover-popup .maplibregl-popup-tip {
+  display: none;
+}

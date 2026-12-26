@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import { haversineMeters } from "@/lib/geo";
 import { CATEGORY_META, type MapLayerToggles, type Place } from "@/lib/types";
@@ -27,7 +27,6 @@ interface MapCanvasProps {
 }
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const LABEL_ZOOM_THRESHOLD = 16.2;
 
 const FOOD_CLASSES = [
   "restaurant",
@@ -160,11 +159,13 @@ export function MapCanvas({
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const selectedMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const hoverPopupRef = useRef<maplibregl.Popup | null>(null);
+  const placesByIdRef = useRef<Map<string, Place>>(new Map());
+  const pendingGeoJsonRef = useRef<GeoJSON.FeatureCollection<GeoJSON.Point>>({ type: "FeatureCollection", features: [] });
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const droppedMarkerRef = useRef<maplibregl.Marker | null>(null);
   const routeMarkersRef = useRef<maplibregl.Marker[]>([]);
-  const [showLabels, setShowLabels] = useState(false);
 
   const onSelectRef = useRef(onSelectPlace);
   const onViewportRef = useRef(onViewportChange);
@@ -185,12 +186,21 @@ export function MapCanvas({
       center: [center.lng, center.lat],
       zoom: 13.8,
       attributionControl: false,
+      refreshExpiredTiles: false,
     });
 
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: false }),
       "bottom-right"
     );
+
+    const hoverPopup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 12,
+      className: "wander-hover-popup",
+    });
+    hoverPopupRef.current = hoverPopup;
 
     const emitViewport = () => {
       const c = map.getCenter();
@@ -208,17 +218,55 @@ export function MapCanvas({
       });
     };
 
+    const ensurePlaceLayers = () => {
+      if (map.getSource("wander-places-src")) return;
+      map.addSource("wander-places-src", {
+        type: "geojson",
+        data: pendingGeoJsonRef.current,
+      });
+      map.addLayer({
+        id: "wander-places-dots",
+        type: "circle",
+        source: "wander-places-src",
+        paint: {
+          "circle-radius": 6.5,
+          "circle-color": ["get", "color"],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#FFFFFF",
+        },
+      });
+      // Wide invisible 38px-diameter touch target on GPU — zero DOM overhead & silky mobile pans
+      map.addLayer({
+        id: "wander-places-hit",
+        type: "circle",
+        source: "wander-places-src",
+        paint: {
+          "circle-radius": 19,
+          "circle-opacity": 0,
+          "circle-stroke-opacity": 0,
+        },
+      });
+
+      map.on("mousemove", "wander-places-hit", (e) => {
+        if (!e.features?.length) return;
+        const feat = e.features[0];
+        const coords = (feat.geometry as GeoJSON.Point).coordinates as [number, number];
+        const name = String(feat.properties?.name ?? "");
+        if (!name) return;
+        map.getCanvas().style.cursor = "pointer";
+        hoverPopup.setLngLat(coords).setText(name).addTo(map);
+      });
+
+      map.on("mouseleave", "wander-places-hit", () => {
+        map.getCanvas().style.cursor = "";
+        hoverPopup.remove();
+      });
+    };
+
     map.on("load", () => {
       applyLayerToggles(map, layersRef.current);
+      ensurePlaceLayers();
       emitViewport();
-    });
-
-    map.on("zoom", () => {
-      const z = map.getZoom();
-      setShowLabels((prev) => {
-        const next = z >= LABEL_ZOOM_THRESHOLD;
-        return prev === next ? prev : next;
-      });
     });
 
     map.on("moveend", emitViewport);
@@ -226,12 +274,40 @@ export function MapCanvas({
     map.on("click", (e) => {
       const target = e.originalEvent.target as HTMLElement | null;
       if (target?.closest(".wander-pin")) return;
+
+      if (map.getLayer("wander-places-hit")) {
+        const hits = map.queryRenderedFeatures(e.point, { layers: ["wander-places-hit"] });
+        if (hits.length > 0) {
+          // Pick the closest dot to the user's finger when two dots sit near each other
+          let bestId = "";
+          let bestDist = Infinity;
+          for (const h of hits) {
+            const id = String(h.properties?.id ?? "");
+            const place = placesByIdRef.current.get(id);
+            if (!place) continue;
+            const d = haversineMeters(e.lngLat.lat, e.lngLat.lng, place.lat, place.lng);
+            if (d < bestDist) {
+              bestDist = d;
+              bestId = id;
+            }
+          }
+          const picked = placesByIdRef.current.get(bestId);
+          if (picked) {
+            hoverPopup.remove();
+            onSelectRef.current(picked);
+            return;
+          }
+        }
+      }
+
       onMapClickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
 
     mapRef.current = map;
 
     return () => {
+      hoverPopup.remove();
+      hoverPopupRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -329,15 +405,41 @@ export function MapCanvas({
     const map = mapRef.current;
     if (!map) return;
 
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
-
     const allPins = itineraryStops.length > 0 ? [] : [...places, ...wanderPlaces];
+    const byId = new Map<string, Place>();
+    const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
+    let selectedPlace: Place | null = null;
 
     for (const place of allPins) {
+      byId.set(place.id, place);
+      if (place.id === selectedPlaceId) {
+        selectedPlace = place;
+        continue;
+      }
       const meta = CATEGORY_META[place.category];
-      const isSelected = place.id === selectedPlaceId;
+      features.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [place.lng, place.lat] },
+        properties: { id: place.id, name: place.name, color: meta.color },
+      });
+    }
 
+    placesByIdRef.current = byId;
+    const fc: GeoJSON.FeatureCollection<GeoJSON.Point> = { type: "FeatureCollection", features };
+    pendingGeoJsonRef.current = fc;
+
+    const src = map.getSource("wander-places-src") as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData(fc);
+    }
+
+    // Only keep ONE HTML marker for the currently selected place pill
+    selectedMarkerRef.current?.remove();
+    selectedMarkerRef.current = null;
+
+    if (selectedPlace) {
+      const place = selectedPlace;
+      const meta = CATEGORY_META[place.category];
       const el = document.createElement("button");
       el.type = "button";
       el.className = "wander-pin";
@@ -345,77 +447,44 @@ export function MapCanvas({
       el.style.display = "flex";
       el.style.alignItems = "center";
       el.style.justifyContent = "center";
+      el.style.gap = "5px";
+      el.style.padding = "5px 11px";
       el.style.borderRadius = "9999px";
+      el.style.border = "2px solid #FFFFFF";
+      el.style.backgroundColor = "#1F1C18";
       el.style.color = "#FFFFFF";
-      el.style.zIndex = isSelected ? "18" : "4";
+      el.style.fontSize = "11px";
+      el.style.fontWeight = "600";
+      el.style.letterSpacing = "0.01em";
+      el.style.boxShadow = "0 8px 22px rgba(31,28,24,0.34)";
+      el.style.whiteSpace = "nowrap";
+      el.style.maxWidth = "190px";
+      el.style.zIndex = "18";
 
-      if (isSelected) {
-        el.style.gap = "5px";
-        el.style.padding = "5px 11px";
-        el.style.border = "2px solid #FFFFFF";
-        el.style.backgroundColor = "#1F1C18";
-        el.style.fontSize = "11px";
-        el.style.fontWeight = "600";
-        el.style.letterSpacing = "0.01em";
-        el.style.boxShadow = "0 8px 22px rgba(31,28,24,0.34)";
-        el.style.whiteSpace = "nowrap";
-        el.style.maxWidth = "190px";
+      const dot = document.createElement("span");
+      dot.style.width = "6px";
+      dot.style.height = "6px";
+      dot.style.borderRadius = "9999px";
+      dot.style.flexShrink = "0";
+      dot.style.backgroundColor = meta.color;
 
-        const dot = document.createElement("span");
-        dot.style.width = "6px";
-        dot.style.height = "6px";
-        dot.style.borderRadius = "9999px";
-        dot.style.flexShrink = "0";
-        dot.style.backgroundColor = meta.color;
+      const label = document.createElement("span");
+      label.textContent = place.name.length > 26 ? place.name.slice(0, 25) + "…" : place.name;
+      label.style.overflow = "hidden";
+      label.style.textOverflow = "ellipsis";
 
-        const label = document.createElement("span");
-        label.textContent =
-          place.name.length > 26 ? place.name.slice(0, 25) + "…" : place.name;
-        label.style.overflow = "hidden";
-        label.style.textOverflow = "ellipsis";
-
-        el.appendChild(dot);
-        el.appendChild(label);
-      } else {
-        // Large invisible 38px touch target so mobile taps hit the dot instead of dropping a pin
-        el.style.width = "38px";
-        el.style.height = "38px";
-        el.style.padding = "0";
-        el.style.border = "none";
-        el.style.backgroundColor = "transparent";
-        el.style.touchAction = "manipulation";
-
-        const dotInner = document.createElement("span");
-        dotInner.style.display = "block";
-        dotInner.style.width = "13px";
-        dotInner.style.height = "13px";
-        dotInner.style.borderRadius = "9999px";
-        dotInner.style.border = "2px solid #FFFFFF";
-        dotInner.style.backgroundColor = meta.color;
-        dotInner.style.boxShadow = "0 2px 6px rgba(31,28,24,0.28)";
-        dotInner.style.pointerEvents = "none";
-        el.appendChild(dotInner);
-
-        const tip = document.createElement("span");
-        tip.className = "wander-dot-label";
-        tip.textContent = place.name;
-        el.appendChild(tip);
-      }
-
+      el.appendChild(dot);
+      el.appendChild(label);
       el.addEventListener("click", (evt) => {
         evt.stopPropagation();
         onSelectRef.current(place);
       });
 
-      const marker = new maplibregl.Marker({
-        element: el,
-        anchor: isSelected ? "bottom" : "center",
-      })
+      selectedMarkerRef.current = new maplibregl.Marker({ element: el, anchor: "bottom" })
         .setLngLat([place.lng, place.lat])
         .addTo(map);
-
-      markersRef.current.push(marker);
-    }  }, [places, wanderPlaces, selectedPlaceId, itineraryStops]);
+    }
+  }, [places, wanderPlaces, selectedPlaceId, itineraryStops]);
 
   // Highlight itinerary stops on the map (no connecting line — numbered badge + place name, clickable)
   useEffect(() => {
