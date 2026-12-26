@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidLatLng } from "@/lib/geo";
-import { fetchWikipediaNearby, fetchWikipediaSummary } from "@/lib/openData";
+import { fetchWikipediaSummary } from "@/lib/openData";
 
 const USER_AGENT = "WanderCulturalGuide/1.0 (https://github.com/IJajit/Wander)";
 
@@ -94,22 +94,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Only attach Wikipedia article if it's genuinely right at this exact point (<= 140 m)
-    const nearby = await fetchWikipediaNearby(lat, lng, 140, 3);
-    const closest = nearby[0];
-    const summary = closest ? await fetchWikipediaSummary(closest.title) : null;
-
-    return NextResponse.json(
-      {
-        summary,
-        matchedTitle: closest?.title ?? exactName,
-      },
-      {
-        headers: {
-          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
-        },
-      }
-    );
+    return NextResponse.json({ summary: null });
   }
 
   return NextResponse.json({ summary: null });

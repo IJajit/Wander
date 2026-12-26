@@ -99,7 +99,7 @@ export function PlaceDrawer({
   useEffect(() => {
     if (!place) return;
     if (place.id.startsWith("story-spot-")) return;
-    if (!place.wikiTitle && place.source === "curated") return;
+    if (!place.wikiTitle && !place.id.startsWith("pin-")) return;
 
     const controller = new AbortController();
     const params = new URLSearchParams({
