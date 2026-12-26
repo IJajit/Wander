@@ -97,6 +97,7 @@ export default function HomePage() {
   const allKnownLiveRef = useRef<Map<string, Place>>(new Map());
   const followUserRef = useRef(true);
   const lastGpsRef = useRef<{ lat: number; lng: number } | null>(null);
+  const locationEnabledRef = useRef(false);
 
   const flyTo = useCallback((lat: number, lng: number, zoom?: number) => {
     seqRef.current += 1;
@@ -162,6 +163,7 @@ export default function HomePage() {
 
     if (locationEnabled) {
       // Disable live location tracking & hide gold dot
+      locationEnabledRef.current = false;
       setLocationEnabled(false);
       followUserRef.current = false;
       lastGpsRef.current = null;
@@ -169,10 +171,12 @@ export default function HomePage() {
       return;
     }
 
+    locationEnabledRef.current = true;
     setLocationEnabled(true);
     followUserRef.current = true;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (!locationEnabledRef.current) return;
         const coords = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
@@ -193,6 +197,7 @@ export default function HomePage() {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
+        if (!locationEnabledRef.current) return;
         const coords = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
@@ -220,38 +225,6 @@ export default function HomePage() {
     };
   }, [flyTo, locationEnabled]);
 
-  // Live GPS tracking while walking — updates the blue dot automatically and gently follows inside Milan
-  useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        const coords = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        };
-        const prev = lastGpsRef.current;
-        const movedMeters = prev
-          ? haversineMeters(prev.lat, prev.lng, coords.lat, coords.lng)
-          : Infinity;
-
-        setUserLocation(coords);
-
-        if (isInMilan(coords.lat, coords.lng) && followUserRef.current && movedMeters >= 25) {
-          lastGpsRef.current = coords;
-          setViewport((p) => ({ ...p, lat: coords.lat, lng: coords.lng }));
-          flyTo(coords.lat, coords.lng, prev ? undefined : 15.2);
-        } else if (!prev) {
-          lastGpsRef.current = coords;
-        }
-      },
-      () => {},
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-    );
-
-    return () => {
-      navigator.geolocation.clearWatch(watchId);
-    };
-  }, [flyTo]);
 
   // When a category filter is active, always search the visible map area (so zooming out shows everything in view).
   // Only lock tightly to droppedPin when browsing "All" / "Nearby".
