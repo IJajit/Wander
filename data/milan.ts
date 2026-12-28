@@ -1,5 +1,6 @@
 import type { Neighborhood, Place } from "@/lib/types";
 import { MILAN_EXPANDED_PLACES } from "@/data/milanExpanded";
+import { MILAN_HERITAGE_PLACES } from "@/data/milanHeritage";
 
 export const MILAN_NEIGHBORHOODS: Neighborhood[] = [
   {
@@ -1435,4 +1436,5 @@ export const CURATED_MILAN_PLACES: Place[] = [
     source: "curated",
   },
   ...MILAN_EXPANDED_PLACES,
+  ...MILAN_HERITAGE_PLACES,
 ];

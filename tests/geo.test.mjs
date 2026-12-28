@@ -72,3 +72,10 @@ test("dedupePlaces collapses Italian singular/plural park duplicates like Giardi
   assert.equal(out.length, 1);
   assert.equal(out[0].source, "curated");
 });
+test("dedupePlaces preserves distinct historic houses with different street numbers", () => {
+  const out = dedupePlaces([
+    { name: "Casa Corso Venezia 32", lat: 45.4712, lng: 9.2015, source: "curated" },
+    { name: "Casa Corso Venezia 36", lat: 45.4715, lng: 9.2018, source: "curated" },
+  ]);
+  assert.equal(out.length, 2);
+});

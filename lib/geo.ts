@@ -83,6 +83,11 @@ function hasStrongTokenOverlap(a: string, b: string): boolean {
   return shared >= 2 && shared / smaller >= 0.75;
 }
 
+function extractStreetNumbers(name: string): string {
+  const m = name.match(/\b\d+[a-z]?(?:\s*[/-]\s*\d+[a-z]?)*/gi);
+  return m ? m.map((s) => s.replace(/\s+/g, "").toLowerCase()).join(",") : "";
+}
+
 export function dedupePlaces<
   T extends { name: string; lat: number; lng: number; source: string; wikiTitle?: string }
 >(places: T[]): T[] {
@@ -91,6 +96,7 @@ export function dedupePlaces<
 
   for (const p of places) {
     const norm = normalizePlaceName(p.name);
+    const nums = extractStreetNumbers(p.name);
     if (!norm) continue;
     const wikiNorm = p.wikiTitle ? normalizePlaceName(p.wikiTitle) : "";
 
@@ -104,6 +110,8 @@ export function dedupePlaces<
       }
       if (eWikiNorm && eWikiNorm === norm) return true;
 
+      const eNums = extractStreetNumbers(existing.name);
+      if (nums && eNums && nums !== eNums) return false;
       const dist = haversineMeters(existing.lat, existing.lng, p.lat, p.lng);
       if (dist < 260) {
         if (eNorm.includes(norm) || norm.includes(eNorm)) return true;
