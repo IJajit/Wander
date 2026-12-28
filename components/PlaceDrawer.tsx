@@ -298,17 +298,31 @@ export function PlaceDrawer({
           <p className="text-sm leading-relaxed text-[#2D2923]">
             {displayHistory}
           </p>
-          {(wikiExtra?.contentUrl || (place.website && place.website.includes("yesmilano.it"))) && (
-            <a
-              href={wikiExtra?.contentUrl ?? place.website}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#B85032] hover:underline"
-            >
-              {wikiExtra?.contentUrl ? "Wikipedia" : "YesMilano"}
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
+          {(() => {
+            const href = wikiExtra?.contentUrl
+              ? wikiExtra.contentUrl
+              : place.website?.includes("yesmilano.it")
+              ? place.website
+              : place.website?.includes("lombardiabeniculturali.it")
+              ? `https://translate.google.com/translate?sl=it&tl=en&u=${encodeURIComponent(place.website)}`
+              : null;
+            const label = wikiExtra?.contentUrl
+              ? "Wikipedia"
+              : place.website?.includes("yesmilano.it")
+              ? "YesMilano"
+              : "Lombardia Heritage (EN)";
+            return href ? (
+              <a
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#B85032] hover:underline"
+              >
+                {label}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : null;
+          })()}
         </section>
         )}
 
