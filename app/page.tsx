@@ -914,6 +914,24 @@ export default function HomePage() {
                 >
                   Wikipedia
                 </a>
+                ,{" "}
+                <a
+                  href="https://www.yesmilano.it/en"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-[#B85032]"
+                >
+                  YesMilano
+                </a>
+                , and{" "}
+                <a
+                  href="https://www.lombardiabeniculturali.it/architetture/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-[#B85032]"
+                >
+                  Regione Lombardia
+                </a>
                 . Spot narratives powered by Gemini.
               </p>
             </div>
