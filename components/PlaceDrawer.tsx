@@ -99,7 +99,8 @@ export function PlaceDrawer({
   useEffect(() => {
     if (!place) return;
     if (place.id.startsWith("story-spot-")) return;
-    if (!place.wikiTitle && !place.id.startsWith("pin-")) return;
+    const isHeritage = place.id.startsWith("ym-") || place.id.startsWith("sirbec-");
+    if (!place.wikiTitle && !place.id.startsWith("pin-") && !isHeritage) return;
 
     const controller = new AbortController();
     const params = new URLSearchParams({
@@ -107,6 +108,7 @@ export function PlaceDrawer({
       lng: String(place.lng),
     });
     if (place.wikiTitle) params.set("title", place.wikiTitle);
+    else if (isHeritage) params.set("title", place.name);
     if (place.id.startsWith("pin-")) params.set("reverse", "1");
 
     const fetchStory = (storyTitle: string, areaName: string) => {
@@ -134,8 +136,8 @@ export function PlaceDrawer({
     };
 
     // Start story fetch in parallel when wikiTitle is known so cards never flash old text first
-    if (place.wikiTitle && !place.id.startsWith("pin-")) {
-      fetchStory(place.wikiTitle, place.neighborhood);
+    if ((place.wikiTitle || isHeritage) && !place.id.startsWith("pin-")) {
+      fetchStory(place.wikiTitle ?? place.name, place.neighborhood);
     }
 
     setLoadingWiki(true);
@@ -177,7 +179,7 @@ export function PlaceDrawer({
   const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(aiStory) || Boolean(wikiExtra?.extract) || loadingWiki || loadingStory;
   const awaitingStory =
     !aiStory &&
-    (loadingStory || (Boolean(place.wikiTitle) && !isDroppedPin && loadingWiki));
+    (loadingStory || ((Boolean(place.wikiTitle) || place.id.startsWith("ym-") || place.id.startsWith("sirbec-")) && !isDroppedPin && loadingWiki));
   const displayHistory = aiStory
     ? aiStory
     : awaitingStory
@@ -322,15 +324,15 @@ export function PlaceDrawer({
           </section>
         )}
 
-        {/* Website link if present */}
-        {place.website && (
+        {/* Fallback link (YesMilano / official site) only when Wikipedia is unavailable */}
+        {!wikiExtra?.contentUrl && place.website && (
           <a
             href={place.website}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 px-1 text-xs font-medium text-[#B85032] hover:underline"
           >
-            Official website
+            {place.website.includes("yesmilano.it") ? "YesMilano" : "Official website"}
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
