@@ -19,7 +19,8 @@ export async function callGemini(
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
       temperature: 0.7,
-      maxOutputTokens: 1200,
+      maxOutputTokens: 600,
+      thinkingConfig: { thinkingBudget: 0 },
     },
   };
 

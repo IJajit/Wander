@@ -126,7 +126,7 @@ export function PlaceDrawer({
       )
         .then((sr) => (sr.ok ? sr.json() : null))
         .then((sd) => {
-          if (sd?.story && sd.mode === "gemini") {
+          if (sd?.story) {
             clientStoryCache.set(sKey, sd.story);
             setAiStory(sd.story);
           }

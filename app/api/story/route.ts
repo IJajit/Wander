@@ -5,6 +5,18 @@ import { fetchWikipediaNearby, fetchWikipediaSummary } from "@/lib/openData";
 
 const USER_AGENT = "WanderCulturalGuide/1.0 (https://github.com/IJajit/Wander)";
 const STORY_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const MAX_STORY_CACHE_ENTRIES = 1000;
+function setStoryCache(
+  key: string,
+  val: { text: string; title?: string; area?: string; mode: "gemini" | "wikipedia"; expiresAt: number }
+) {
+  if (storyCache.size >= MAX_STORY_CACHE_ENTRIES) {
+    const oldest = storyCache.keys().next().value;
+    if (oldest) storyCache.delete(oldest);
+  }
+  storyCache.set(key, val);
+}
+
 const storyCache = new Map<
   string,
   { text: string; title?: string; area?: string; mode: "gemini" | "wikipedia"; expiresAt: number }
@@ -97,7 +109,7 @@ Tell the story of standing at this exact spot:`;
 
     if (aiStory) {
       const clean = aiStory.trim();
-      storyCache.set(cacheKey, {
+      setStoryCache(cacheKey, {
         text: clean,
         title: resolvedTitle,
         area: spotArea,
@@ -159,7 +171,7 @@ Write the memorable story now:`;
   const aiStory = await callGemini(userPrompt, systemPrompt);
   if (aiStory) {
     const clean = aiStory.trim();
-    storyCache.set(cacheKey, {
+    setStoryCache(cacheKey, {
       text: clean,
       mode: "gemini",
       expiresAt: Date.now() + STORY_CACHE_TTL_MS,
@@ -175,7 +187,7 @@ Write the memorable story now:`;
   }
 
   if (referenceFacts) {
-    storyCache.set(cacheKey, {
+    setStoryCache(cacheKey, {
       text: referenceFacts,
       mode: "wikipedia",
       expiresAt: Date.now() + 60 * 60 * 1000,
