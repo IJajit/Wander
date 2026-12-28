@@ -129,7 +129,8 @@ Tell the story of standing at this exact spot:`;
     return NextResponse.json({ error: "title or lat/lng required" }, { status: 400 });
   }
 
-  const cacheKey = `v3:${title.toLowerCase()}|${area.toLowerCase()}`;
+  const contextText = searchParams.get("context")?.trim().slice(0, 1400) ?? "";
+  const cacheKey = `v4:${title.toLowerCase()}|${area.toLowerCase()}`;
   const cached = storyCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return NextResponse.json(
@@ -143,16 +144,15 @@ Tell the story of standing at this exact spot:`;
   }
 
   const wiki = await fetchWikipediaSummary(title, isValidLatLng(lat, lng) ? { lat, lng, maxMeters: 6000 } : undefined);
-  if (!wiki?.extract) {
-    return NextResponse.json({ story: null, mode: "none" });
-  }
+  const referenceFacts = wiki?.extract || contextText;
 
-  const systemPrompt =
-    "You are Wander, a warm, sharply observant local historian walking beside a curious traveler. Turn the provided factual summary into a rich, memorable 6-8 sentence story told in two short paragraphs separated by a blank line. Paragraph 1: open with the most vivid human detail, rivalry, accident, architectural secret, or turning point so the traveler feels they are really there. Paragraph 2: unpack the historical arc, craftsmanship, or lasting legacy that makes this place worth lingering in and remembering. Stay strictly truthful to the facts provided — never invent dates, names, or legends. No hype words, no bullet points, no markdown asterisks, no quotes around the whole response.";
+  const systemPrompt = referenceFacts
+    ? "You are Wander, a warm, sharply observant local historian walking beside a curious traveler. Turn the provided factual summary into a rich, memorable 6-8 sentence story told in two short paragraphs separated by a blank line. Paragraph 1: open with the most vivid human detail, rivalry, accident, architectural secret, or turning point so the traveler feels they are really there. Paragraph 2: unpack the historical arc, craftsmanship, or lasting legacy that makes this place worth lingering in and remembering. Stay strictly truthful to the facts provided — never invent dates, names, or legends. No hype words, no bullet points, no markdown asterisks, no quotes around the whole response."
+    : "You are Wander, a warm, sharply observant local historian walking beside a curious traveler in Milan. Tell a grounded, memorable 5-6 sentence story in two short paragraphs separated by a blank line about this exact Milan building or place and the historic quarter around it. Only state architectural or historical facts you know with high confidence — never invent fake dates, names, or legends. If details about this specific building are limited, weave in the authentic history of its street and neighborhood honestly. No hype words, no bullet points, no markdown asterisks, no quotes around the whole response.";
 
-  const userPrompt = `Place: ${wiki.title} (${area})
+  const userPrompt = `Place: ${wiki?.title ?? title} (${area})
 Factual reference:
-${wiki.extract.slice(0, 2400)}
+${referenceFacts ? referenceFacts.slice(0, 2400) : `(No Wikipedia article found — focus accurately on ${title} in ${area}, Milan${isValidLatLng(lat, lng) ? ` at ${lat.toFixed(5)}, ${lng.toFixed(5)}` : ""}.)`}
 
 Write the memorable story now:`;
 
@@ -174,10 +174,13 @@ Write the memorable story now:`;
     );
   }
 
-  storyCache.set(cacheKey, {
-    text: wiki.extract,
-    mode: "wikipedia",
-    expiresAt: Date.now() + 60 * 60 * 1000,
-  });
-  return NextResponse.json({ story: wiki.extract, mode: "wikipedia" });
+  if (referenceFacts) {
+    storyCache.set(cacheKey, {
+      text: referenceFacts,
+      mode: "wikipedia",
+      expiresAt: Date.now() + 60 * 60 * 1000,
+    });
+    return NextResponse.json({ story: referenceFacts, mode: "wikipedia" });
+  }
+  return NextResponse.json({ story: null, mode: "none" });
 }

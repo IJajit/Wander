@@ -121,7 +121,7 @@ export function PlaceDrawer({
       }
       setLoadingStory(true);
       fetch(
-        `/api/story?v=3&title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}&lat=${place.lat}&lng=${place.lng}`,
+        `/api/story?v=4&title=${encodeURIComponent(storyTitle)}&area=${encodeURIComponent(areaName)}&lat=${place.lat}&lng=${place.lng}${place.history ? `&context=${encodeURIComponent(place.history.slice(0, 1400))}` : ""}`,
         { signal: controller.signal }
       )
         .then((sr) => (sr.ok ? sr.json() : null))
@@ -176,7 +176,7 @@ export function PlaceDrawer({
   const mapsUrl = buildGoogleMapsDirectionsUrl(place, userLocation);
   const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${displayTitle} Milan`)}`;
 
-  const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(aiStory) || Boolean(wikiExtra?.extract) || loadingWiki || loadingStory;
+  const hasRealHistory = !isPlaceholderHistory(place.history) || Boolean(place.shortBrief) || Boolean(aiStory) || Boolean(wikiExtra?.extract) || loadingWiki || loadingStory;
   const awaitingStory =
     !aiStory &&
     (loadingStory || ((Boolean(place.wikiTitle) || place.id.startsWith("ym-") || place.id.startsWith("sirbec-")) && !isDroppedPin && loadingWiki));
@@ -189,7 +189,7 @@ export function PlaceDrawer({
     : isPlaceholderHistory(place.history) && loadingWiki
     ? "Writing the story…"
     : isPlaceholderHistory(place.history)
-    ? displayTitle
+    ? (place.shortBrief || displayTitle)
     : place.history;
 
   const locationLabel = wikiExtra?.address ??
@@ -298,14 +298,14 @@ export function PlaceDrawer({
           <p className="text-sm leading-relaxed text-[#2D2923]">
             {displayHistory}
           </p>
-          {wikiExtra?.contentUrl && (
+          {(wikiExtra?.contentUrl || (place.website && place.website.includes("yesmilano.it"))) && (
             <a
-              href={wikiExtra.contentUrl}
+              href={wikiExtra?.contentUrl ?? place.website}
               target="_blank"
               rel="noreferrer"
               className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#B85032] hover:underline"
             >
-              Wikipedia
+              {wikiExtra?.contentUrl ? "Wikipedia" : "YesMilano"}
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
@@ -324,18 +324,7 @@ export function PlaceDrawer({
           </section>
         )}
 
-        {/* Fallback link (YesMilano / official site) only when Wikipedia is unavailable */}
-        {!wikiExtra?.contentUrl && place.website && (
-          <a
-            href={place.website}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 px-1 text-xs font-medium text-[#B85032] hover:underline"
-          >
-            {place.website.includes("yesmilano.it") ? "YesMilano" : "Official website"}
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
+
 
         {/* Personal Field Note */}
         <section className="rounded-2xl border border-[#E7E0D6] bg-white p-3.5">
